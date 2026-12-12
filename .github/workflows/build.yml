@@ -50,74 +50,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Ubuntu 24.04
-            os: ubuntu-24.04
-            cmake_args: >-
-              -DQT6=ON
-              -DQML=ON
-              -DBULK=ON
-              -DFFMPEG=ON
-              -DLOCALECOMPARE=ON
-              -DMAD=ON
-              -DMODPLUG=ON
-              -DWAVPACK=ON
-              -DINSTALL_USER_UDEV_RULES=OFF
-            ctest_args: []
-            compiler_cache: ccache
-            compiler_cache_path: /home/runner/.cache/ccache
-            compiler_cache_id: qt6
-            cpack_generator: DEB
-            buildenv_basepath: /home/runner/buildenv
-            buildenv_script: tools/debian_buildenv.sh
-            artifacts_name: Ubuntu 24.04 Qt6 DEB
-            artifacts_path: build/*.deb
-            artifacts_slug: ubuntu-jammy
-          - name: macOS 15 x64
-            os: macos-15-intel
-            cmake_args: >-
-              -DBULK=ON
-              -DCOREAUDIO=ON
-              -DHSS1394=ON
-              -DMACOS_BUNDLE=ON
-              -DMODPLUG=ON
-              -DQT6=ON
-              -DQML=OFF
-              -DWAVPACK=ON
-              -DVCPKG_TARGET_TRIPLET=x64-osx-min1100-release
-            # TODO: Fix this broken test on macOS
-            ctest_args: []
-            cpack_generator: DragNDrop
-            compiler_cache: ccache
-            compiler_cache_path: /Users/runner/Library/Caches/ccache
-            compiler_cache_id: x64
-            buildenv_basepath: /Users/runner/buildenv
-            buildenv_script: tools/macos_release_buildenv.sh
-            artifacts_name: macOS Intel DMG
-            artifacts_path: build/*.dmg
-            artifacts_slug: macos-macosintel
-          - name: macOS 15 arm64
-            os: macos-15-intel
-            cmake_args: >-
-              -DBULK=ON
-              -DCOREAUDIO=ON
-              -DHSS1394=ON
-              -DMACOS_BUNDLE=ON
-              -DMODPLUG=ON
-              -DQT6=ON
-              -DQML=ON
-              -DWAVPACK=ON
-              -DVCPKG_TARGET_TRIPLET=arm64-osx-min1100-release
-            # TODO: Fix this broken test on macOS
-            crosscompile: true
-            cpack_generator: DragNDrop
-            compiler_cache: ccache
-            compiler_cache_path: /Users/runner/Library/Caches/ccache
-            compiler_cache_id: arm64
-            buildenv_basepath: /Users/runner/buildenv
-            buildenv_script: tools/macos_arm64-cross-release_buildenv.sh
-            artifacts_name: macOS ARM DMG
-            artifacts_path: build/*.dmg
-            artifacts_slug: macos-macosarm
+          # Donkinnn DJ: only the Windows x64 installer is built.
           - name: Windows 2022 x64
             os: windows-2022
             # Attention: If you change the cmake_args for the Windows CI build,
@@ -145,105 +78,6 @@ jobs:
             artifacts_path: build/*.msi
             artifacts_slug: windows-win64
             arch: x64
-          - name: Windows 11 ARM64
-            os: windows-11-arm
-            # Attention: If you change the cmake_args for the Windows CI build,
-            #            also adjust the for the local Windows build setup in
-            #            ./tools/windows_buildenv.bat
-            cmake_args: >-
-              -DBULK=ON
-              -DHSS1394=ON
-              -DLOCALECOMPARE=ON
-              -DMAD=ON
-              -DMEDIAFOUNDATION=ON
-              -DMODPLUG=ON
-              -DQT6=ON
-              -DQML=ON
-              -DWAVPACK=ON
-              -DVCPKG_TARGET_TRIPLET=arm64-windows-release
-              -DVCPKG_DEFAULT_HOST_TRIPLET=arm64-windows-release
-            cc: cl
-            cxx: cl
-            # TODO: Fix these broken tests on Windows
-            ctest_args: --exclude-regex '^AutoDJProcessorTest.*$'
-            cpack_generator: WIX
-            buildenv_basepath: C:\buildenv
-            buildenv_script: tools/windows_buildenv.bat
-            artifacts_name: Windows ARM64 Installer
-            artifacts_path: build/*.msi
-            artifacts_slug: windows-winarm
-            arch: arm64
-          - name: AppImage Linux aarch64
-            # Build the 2.6 AppImage in a glibc-2.28 Rocky 8 container against
-            # the Rocky-8-built buildenv, so the resulting binaries stay at
-            # glibc 2.28.
-            # The gcc-toolset-12 compiler is pinned explicitly because CMake's
-            # automatic detection of it fails inside the rockylinux:8
-            # container ("compiler identification is unknown"), while the
-            # compiler itself compiles, links and runs fine.
-            # GCC 12 emits false-positive -Warray-bounds in Qt QVariant code;
-            # suppress it while keeping -Werror for everything else.
-            os: ubuntu-24.04-arm
-            container: rockylinux:8
-            # -Wl,--allow-shlib-undefined permits a bundled shared library to
-            # reference a symbol that the host's system libraries do not
-            # provide at link time; the AppImage ships its own copy of that
-            # library, which satisfies the reference at runtime.
-            cmake_args: >-
-              -DQT6=ON
-              -DQML=ON
-              -DMIXXX_APPIMAGE=ON
-              -DINSTALL_USER_UDEV_RULES=OFF
-              -DCMAKE_C_COMPILER=/opt/rh/gcc-toolset-12/root/usr/bin/cc
-              -DCMAKE_CXX_COMPILER=/opt/rh/gcc-toolset-12/root/usr/bin/c++
-              -DCMAKE_CXX_FLAGS=-Wno-error=array-bounds
-              -DCMAKE_CXX_FLAGS_RELWITHDEBINFO="-O2 -DNDEBUG"
-              -DCMAKE_INSTALL_PREFIX=/usr
-              -DCMAKE_INSTALL_LIBDIR=lib
-              -DCMAKE_EXE_LINKER_FLAGS="-Wl,--allow-shlib-undefined"
-            ctest_args: []
-            compiler_cache: ccache
-            compiler_cache_path: /home/runner/.cache/ccache
-            compiler_cache_id: appimage-qt6
-            cpack_generator: AppImage
-            buildenv_basepath: /home/runner/buildenv
-            buildenv_script: tools/appimage_release_buildenv.sh
-            artifacts_name: AppImage Linux aarch64
-            artifacts_path: build/*.AppImage
-            artifacts_slug: linux-appimage-arm64
-            arch: aarch64
-          - name: AppImage Linux x86_64
-            # x86_64 counterpart of the aarch64 entry above; same Rocky 8
-            # (glibc 2.28) container and buildenv approach.
-            os: ubuntu-24.04
-            container: rockylinux:8
-            # -Wl,--allow-shlib-undefined permits a bundled shared library to
-            # reference a symbol that the host's system libraries do not
-            # provide at link time; the AppImage ships its own copy of that
-            # library, which satisfies the reference at runtime.
-            cmake_args: >-
-              -DQT6=ON
-              -DQML=ON
-              -DMIXXX_APPIMAGE=ON
-              -DINSTALL_USER_UDEV_RULES=OFF
-              -DCMAKE_C_COMPILER=/opt/rh/gcc-toolset-12/root/usr/bin/cc
-              -DCMAKE_CXX_COMPILER=/opt/rh/gcc-toolset-12/root/usr/bin/c++
-              -DCMAKE_CXX_FLAGS=-Wno-error=array-bounds
-              -DCMAKE_CXX_FLAGS_RELWITHDEBINFO="-O2 -DNDEBUG"
-              -DCMAKE_INSTALL_PREFIX=/usr
-              -DCMAKE_INSTALL_LIBDIR=lib
-              -DCMAKE_EXE_LINKER_FLAGS="-Wl,--allow-shlib-undefined"
-            ctest_args: []
-            compiler_cache: ccache
-            compiler_cache_path: /home/runner/.cache/ccache
-            compiler_cache_id: appimage-qt6
-            cpack_generator: AppImage
-            buildenv_basepath: /home/runner/buildenv
-            buildenv_script: tools/appimage_release_buildenv.sh
-            artifacts_name: AppImage Linux x86_64
-            artifacts_path: build/*.AppImage
-            artifacts_slug: linux-appimage-x86_64
-            arch: x86_64
 
     env:
       # macOS codesigning
@@ -835,6 +669,8 @@ jobs:
 
   build-flatpak:
     name: "Flatpak"
+    # Donkinnn DJ: Flatpak builds are switched off.
+    if: ${{ false }}
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.10
       options: --privileged

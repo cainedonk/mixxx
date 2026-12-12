@@ -5479,6 +5479,14 @@ if(WIN32)
 
   # uses CMAKE_PROJECT_VERSION
   configure_file(packaging/wix/LICENSE.rtf.in packaging/wix/LICENSE.rtf @ONLY)
+
+  # Donkinnn DJ branding for the Windows installer, Start menu and
+  # Apps & Features. The upgrade GUID is unchanged, so a new installer
+  # replaces the previous build cleanly.
+  set(CPACK_PACKAGE_NAME "Donkinnn DJ")
+  set(CPACK_PACKAGE_VENDOR "Donkinnn")
+  set(CPACK_PACKAGE_INSTALL_DIRECTORY "Donkinnn DJ")
+  set(CPACK_PACKAGE_EXECUTABLES "mixxx;Donkinnn DJ")
 endif()
 
 include(CPack)

@@ -15,6 +15,10 @@ set(
   CPACK_PACKAGE_FILE_NAME
   "mixxx-${PACKAGE_VERSION}-${CPACK_SYSTEM_PROCESSOR}"
 )
+if(CPACK_GENERATOR STREQUAL "WIX")
+  # Donkinnn DJ: give the Windows installer a name that is easy to spot.
+  set(CPACK_PACKAGE_FILE_NAME "Donkinnn-DJ-Windows-Installer")
+endif()
 set(CPACK_SOURCE_PACKAGE_FILE_NAME "${CPACK_PACKAGE_FILE_NAME}-source")
 
 # The upstream version must not contain hyphen
