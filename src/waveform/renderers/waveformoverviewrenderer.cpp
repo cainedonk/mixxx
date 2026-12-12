@@ -1,6 +1,7 @@
 #include "waveformoverviewrenderer.h"
 
 #include <QPainter>
+#include <cmath>
 
 #include "util/colorcomponents.h"
 #include "util/math.h"
@@ -134,46 +135,38 @@ void drawWaveformPartRGB(
             }
         }
     } else { // stereo
+        // Donkinnn DJ, Serato style: colour by the configured low/mid/high
+        // colours, compress the level so quiet sections stay readable, and
+        // blend loud parts towards white.
+        auto drawColumn = [&](int x, int index, int direction) {
+            const float a = pWaveform->getAll(index);
+            const float l = pWaveform->getLow(index);
+            const float m = pWaveform->getMid(index);
+            const float h = pWaveform->getHigh(index);
+            float r = l * lowColor_r + m * midColor_r + h * highColor_r;
+            float g = l * lowColor_g + m * midColor_g + h * highColor_g;
+            float b = l * lowColor_b + m * midColor_b + h * highColor_b;
+            const float mx = math_max3(r, g, b);
+            if (mx <= 0.f) {
+                return;
+            }
+            r /= mx;
+            g /= mx;
+            b /= mx;
+            const float level = math_clamp(a / 255.f, 0.f, 1.f);
+            const float white = math_clamp((level - 0.6f) / 0.4f, 0.f, 1.f) * 0.6f;
+            r += (1.f - r) * white;
+            g += (1.f - g) * white;
+            b += (1.f - b) * white;
+            QColor c;
+            c.setRgbF(r, g, b);
+            pPainter->setPen(c);
+            const int height = static_cast<int>(std::pow(level, 0.55f) * 255.f);
+            pPainter->drawLine(x, 0, x, direction * height);
+        };
         for (int i = startVal, x = startVal / 2; i < end; i += 2, ++x) {
-            // Left
-            all = pWaveform->getAll(i);
-            low = pWaveform->getLow(i);
-            mid = pWaveform->getMid(i);
-            high = pWaveform->getHigh(i);
-
-            red = low * lowColor_r + mid * midColor_r + high * highColor_r;
-            green = low * lowColor_g + mid * midColor_g + high * highColor_g;
-            blue = low * lowColor_b + mid * midColor_b + high * highColor_b;
-            // Normalize
-            max = math_max3(red, green, blue);
-            // Draw
-            if (max > 0.0) {
-                color.setRgbF(static_cast<float>(low / max),
-                        static_cast<float>(mid / max),
-                        static_cast<float>(high / max));
-                pPainter->setPen(color);
-                pPainter->drawLine(x, static_cast<int>(-all), x, 0);
-            }
-
-            // Right
-            all = pWaveform->getAll(i + 1);
-            low = pWaveform->getLow(i + 1);
-            mid = pWaveform->getMid(i + 1);
-            high = pWaveform->getHigh(i + 1);
-
-            red = low * lowColor_r + mid * midColor_r + high * highColor_r;
-            green = low * lowColor_g + mid * midColor_g + high * highColor_g;
-            blue = low * lowColor_b + mid * midColor_b + high * highColor_b;
-
-            max = math_max3(red, green, blue);
-
-            if (max > 0.0) {
-                color.setRgbF(static_cast<float>(low / max),
-                        static_cast<float>(mid / max),
-                        static_cast<float>(high / max));
-                pPainter->setPen(color);
-                pPainter->drawLine(x, 0, x, static_cast<int>(all));
-            }
+            drawColumn(x, i, -1);    // left
+            drawColumn(x, i + 1, 1); // right
         }
     }
 

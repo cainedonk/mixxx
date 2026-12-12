@@ -1,5 +1,8 @@
 #include "waveform/renderers/allshader/waveformrendererrgb.h"
 
+#include <algorithm>
+#include <cmath>
+
 #include "rendergraph/material/rgbmaterial.h"
 #include "rendergraph/vertexupdaters/rgbvertexupdater.h"
 #include "track/track.h"
@@ -227,6 +230,20 @@ bool WaveformRendererRGB::preprocessInner() {
                 red *= normFactor;
                 green *= normFactor;
                 blue *= normFactor;
+            }
+
+            // Donkinnn DJ, Serato style: compress the amplitude so quiet parts
+            // (intros, breaks, melodies) stay visible and the shape of each
+            // section reads at a glance, and blend loud hits towards white.
+            {
+                const float level = math_clamp(
+                        maxAllChn[chn] * eqGain / m_maxValue, 0.f, 1.f);
+                const float compressed = std::pow(level, 0.55f);
+                maxAllChn[chn] = compressed * m_maxValue / std::max(eqGain, 0.0001f);
+                const float white = math_clamp((level - 0.6f) / 0.4f, 0.f, 1.f) * 0.65f;
+                red += (1.f - red) * white;
+                green += (1.f - green) * white;
+                blue += (1.f - blue) * white;
             }
 
             // Lines are thin rectangles

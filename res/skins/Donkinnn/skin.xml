@@ -32,8 +32,8 @@
     <Scheme>
       <Name>Donkinnn</Name>
       <Style src="skin:style.qss"/>
-      <SetVariable name="SignalColor_A">#3c3c3c</SetVariable>
-      <SetVariable name="SignalColor_B">#3c3c3c</SetVariable>
+      <SetVariable name="SignalColor_A">#1c1c1c</SetVariable>
+      <SetVariable name="SignalColor_B">#1c1c1c</SetVariable>
       <SetVariable name="PlayPosColor">#ffffff</SetVariable>
       <SetVariable name="PlayedOverlayColor">#99000000</SetVariable>
       <SetVariable name="EndOfTrackColor">#ff2d2d</SetVariable>
