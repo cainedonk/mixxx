@@ -787,7 +787,7 @@ QDialog::DialogCode MixxxMainWindow::noOutputDlg(bool* continueClicked) {
 }
 
 void MixxxMainWindow::slotUpdateWindowTitle(TrackPointer pTrack) {
-    QString appTitle = VersionStore::applicationName();
+    QString appTitle = QStringLiteral("Donkinnn DJ");
     QString filePath;
 
     // If we have a track, use getInfo() to format a summary string and prepend

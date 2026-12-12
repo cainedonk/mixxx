@@ -50,7 +50,9 @@ class BeatDetectionSettings {
             bool,
             BPM_CONFIG_KEY,
             BPM_REANALYZE_IMPORTED,
-            false);
+            // Donkinnn DJ: re-check BPMs that came from file tags or other
+            // DJ software (e.g. Serato), which are often stored at half speed.
+            true);
 
     DEFINE_PREFERENCE_HELPERS(FastAnalysis, bool,
                               BPM_CONFIG_KEY, BPM_FAST_ANALYSIS_ENABLED, false);
