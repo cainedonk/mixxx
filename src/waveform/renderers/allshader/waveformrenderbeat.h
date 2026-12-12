@@ -11,6 +11,7 @@ class SkinContext;
 
 namespace allshader {
 class WaveformRenderBeat;
+class DigitsRenderNode;
 } // namespace allshader
 
 class allshader::WaveformRenderBeat final
@@ -38,6 +39,8 @@ class allshader::WaveformRenderBeat final
 
   private:
     QColor m_color;
+    // Donkinnn DJ: bar numbers along the top edge
+    DigitsRenderNode* m_pBarNumbers{};
     bool m_isSlipRenderer;
 
     bool preprocessInner();

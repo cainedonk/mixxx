@@ -1,8 +1,11 @@
 #include "waveform/renderers/allshader/waveformrenderbeat.h"
 
 #include <QDomNode>
+#include <algorithm>
+#include <vector>
 
 #include "engine/engine.h"
+#include "waveform/renderers/allshader/digitsrenderer.h"
 #include "moc_waveformrenderbeat.cpp"
 #include "rendergraph/geometry.h"
 #include "rendergraph/material/unicolormaterial.h"
@@ -24,6 +27,11 @@ WaveformRenderBeat::WaveformRenderBeat(WaveformWidgetRenderer* waveformWidget,
           m_isSlipRenderer(type == ::WaveformRendererAbstract::Slip) {
     initForRectangles<UniColorMaterial>(0);
     setUsePreprocess(true);
+    if (!m_isSlipRenderer) {
+        auto pNode = std::make_unique<DigitsRenderNode>();
+        m_pBarNumbers = pNode.get();
+        appendChildNode(std::move(pNode));
+    }
 }
 
 void WaveformRenderBeat::setup(const QDomNode& node, const SkinContext& skinContext) {
@@ -41,6 +49,9 @@ void WaveformRenderBeat::preprocess() {
     if (!preprocessInner()) {
         geometry().allocate(0);
         markDirtyGeometry();
+        if (m_pBarNumbers) {
+            m_pBarNumbers->clear();
+        }
     }
 }
 
@@ -111,9 +122,18 @@ bool WaveformRenderBeat::preprocessInner() {
         numBeatsInRange++;
     }
 
-    const int numBoxesPerBeat = (m_isSlipRenderer && splitStemTracks)
-            ? mixxx::kMaxSupportedStems
-            : 1;
+    // Donkinnn DJ, Serato style:
+    //  - plain beats are short ticks at the top and bottom edge,
+    //  - every bar (4 beats) is a full-height line with its bar number,
+    //  - every phrase (4 bars) is a thicker full-height line.
+    // Bars are counted from the first beat marker of the grid (bar 1).
+    constexpr int kBeatsPerBar = 4;
+    constexpr int kBeatsPerPhrase = 16;
+    const auto firstMarker = trackBeats->cfirstmarker();
+    const bool serato = !(m_isSlipRenderer && splitStemTracks);
+
+    const int numBoxesPerBeat = serato ? 2
+            : mixxx::kMaxSupportedStems;
     const int reserved = numBeatsInRange * numVerticesPerLine * numBoxesPerBeat;
     geometry().allocate(reserved);
 
@@ -122,14 +142,12 @@ bool WaveformRenderBeat::preprocessInner() {
     const float boxBreadth = splitStemTracks
             ? rendererBreadth / static_cast<float>(mixxx::kMaxSupportedStems)
             : rendererBreadth;
+    const float lineBreadth = m_isSlipRenderer ? rendererBreadth / 2 : rendererBreadth;
+    const float tickLength = std::max(6.f, lineBreadth * 0.12f);
 
-    // Donkinnn DJ: like Serato, make bars and phrases easy to see. Every 4th
-    // beat (the start of a bar) is drawn thicker, and every 16th beat (the
-    // start of a 4-bar phrase) thicker still, counted from the first beat
-    // marker of the grid.
-    constexpr int kBeatsPerBar = 4;
-    constexpr int kBeatsPerPhrase = 16;
-    const auto firstMarker = trackBeats->cfirstmarker();
+    std::vector<std::pair<float, int>> bars;
+    float firstBarX = -1.f;
+    float lastBarX = -1.f;
 
     for (auto it = trackBeats->iteratorFrom(startPosition);
             it != trackBeats->cend() && *it <= endPosition;
@@ -140,30 +158,60 @@ bool WaveformRenderBeat::preprocessInner() {
                         beatPosition, positionType);
 
         xBeatPoint = qRound(xBeatPoint * devicePixelRatio) / devicePixelRatio;
+        const float x = static_cast<float>(xBeatPoint);
 
-        const auto beatIndex = it - firstMarker;
-        const auto beatInPhrase =
-                ((beatIndex % kBeatsPerPhrase) + kBeatsPerPhrase) % kBeatsPerPhrase;
-        float lineWidth = 1.f;
-        if (beatInPhrase == 0) {
-            lineWidth = 4.f;
-        } else if (beatInPhrase % kBeatsPerBar == 0) {
-            lineWidth = 2.f;
-        }
-
-        const float x1 = static_cast<float>(xBeatPoint) - (lineWidth - 1.f) / 2.f;
-        const float x2 = x1 + lineWidth;
-
-        if (m_isSlipRenderer && splitStemTracks) {
+        if (!serato) {
             for (int stemIdx = 0; stemIdx < mixxx::kMaxSupportedStems; ++stemIdx) {
                 const float posy1 = stemIdx * boxBreadth;
                 const float posy2 = posy1 + boxBreadth / 2.f;
-                vertexUpdater.addRectangle({x1, posy1}, {x2, posy2});
+                vertexUpdater.addRectangle({x, posy1}, {x + 1.f, posy2});
             }
-        } else {
-            vertexUpdater.addRectangle({x1, 0.f},
-                    {x2, m_isSlipRenderer ? rendererBreadth / 2 : rendererBreadth});
+            continue;
         }
+
+        const int beatIndex = it - firstMarker;
+        const int beatInPhrase =
+                ((beatIndex % kBeatsPerPhrase) + kBeatsPerPhrase) % kBeatsPerPhrase;
+        if (beatInPhrase == 0) {
+            vertexUpdater.addRectangle({x - 1.f, 0.f}, {x + 2.f, lineBreadth});
+            vertexUpdater.addRectangle({x, 0.f}, {x, 0.f});
+        } else if (beatInPhrase % kBeatsPerBar == 0) {
+            vertexUpdater.addRectangle({x, 0.f}, {x + 1.f, lineBreadth});
+            vertexUpdater.addRectangle({x, 0.f}, {x, 0.f});
+        } else {
+            vertexUpdater.addRectangle({x, 0.f}, {x + 1.f, tickLength});
+            vertexUpdater.addRectangle({x, lineBreadth - tickLength}, {x + 1.f, lineBreadth});
+        }
+        if (beatInPhrase % kBeatsPerBar == 0 && beatIndex >= 0) {
+            const int barNumber = beatIndex / kBeatsPerBar + 1;
+            bars.emplace_back(x, barNumber);
+            if (firstBarX < 0.f) {
+                firstBarX = x;
+            }
+            lastBarX = x;
+        }
+    }
+
+    if (m_pBarNumbers) {
+        m_pBarNumbers->updateTexture(m_pWaveformRenderer->getContext(),
+                10.f,
+                std::max(12.f, rendererBreadth * 0.18f),
+                devicePixelRatio);
+        // Only number as many bars as fit: every bar, or every 2nd, 4th ...
+        int step = 1;
+        if (bars.size() > 1) {
+            const float spacing = (lastBarX - firstBarX) / static_cast<float>(bars.size() - 1);
+            while (spacing * step < 34.f && step < 64) {
+                step *= 2;
+            }
+        }
+        std::vector<std::pair<float, QString>> labels;
+        for (const auto& [barX, barNumber] : bars) {
+            if ((barNumber - 1) % step == 0) {
+                labels.emplace_back(barX + 3.f, QString::number(barNumber));
+            }
+        }
+        m_pBarNumbers->updateLabels(labels, 1.f);
     }
     markDirtyGeometry();
 

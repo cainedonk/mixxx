@@ -4,6 +4,10 @@
 #include "rendergraph/geometrynode.h"
 #include "util/class.h"
 
+#include <QString>
+#include <utility>
+#include <vector>
+
 namespace rendergraph {
 class TexturedVertexUpdater;
 } // namespace rendergraph
@@ -30,6 +34,10 @@ class allshader::DigitsRenderNode : public rendergraph::GeometryNode {
             const QString& s2);
 
     void clear();
+
+    // Donkinnn DJ: draw several numbers in one go, e.g. bar numbers along
+    // the top of the waveform. Each label is drawn with its left edge at x.
+    void updateLabels(const std::vector<std::pair<float, QString>>& labels, float y);
 
     float height() const;
 

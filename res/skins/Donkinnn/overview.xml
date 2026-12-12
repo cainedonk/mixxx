@@ -19,9 +19,9 @@
     <SignalHighColor></SignalHighColor>
     <SignalMidColor></SignalMidColor>
     <SignalLowColor></SignalLowColor>
-    <SignalRGBHighColor></SignalRGBHighColor>
-    <SignalRGBMidColor></SignalRGBMidColor>
-    <SignalRGBLowColor></SignalRGBLowColor>
+    <SignalRGBHighColor>#2fa8ff</SignalRGBHighColor>
+    <SignalRGBMidColor>#36f06a</SignalRGBMidColor>
+    <SignalRGBLowColor>#ff2a55</SignalRGBLowColor>
     <PlayedOverlayColor><Variable name="PlayedOverlayColor"/></PlayedOverlayColor>
     <PlayPosColor><Variable name="PlayPosColor"/></PlayPosColor>
     <EndOfTrackColor><Variable name="EndOfTrackColor"/></EndOfTrackColor>

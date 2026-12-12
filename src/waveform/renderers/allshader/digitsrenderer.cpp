@@ -252,6 +252,23 @@ void allshader::DigitsRenderNode::clear() {
     geometry().allocate(0);
 }
 
+void allshader::DigitsRenderNode::updateLabels(
+        const std::vector<std::pair<float, QString>>& labels, float y) {
+    const int numVerticesPerRectangle = 6;
+    int numChars = 0;
+    for (const auto& label : labels) {
+        numChars += static_cast<int>(label.second.length());
+    }
+    const int reserved = numChars * numVerticesPerRectangle;
+    geometry().allocate(reserved);
+    TexturedVertexUpdater vertexUpdater{geometry().vertexDataAs<Geometry::TexturedPoint2D>()};
+    for (const auto& label : labels) {
+        addVertices(vertexUpdater, label.first, y, label.second);
+    }
+    DEBUG_ASSERT(reserved == vertexUpdater.index());
+    markDirtyGeometry();
+}
+
 float allshader::DigitsRenderNode::addVertices(TexturedVertexUpdater& vertexUpdater,
         float x,
         float y,
