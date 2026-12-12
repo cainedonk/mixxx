@@ -29,6 +29,9 @@ class AnalyzerBeats : public Analyzer {
 
   private:
     bool shouldAnalyze(TrackPointer pTrack) const;
+    static mixxx::BeatsPointer foldIntoBpmRange(
+            mixxx::BeatsPointer pBeats, double durationSeconds);
+
     static QHash<QString, QString> getExtraVersionInfo(
             const QString& pluginId, bool bPreferencesFastAnalysis);
 

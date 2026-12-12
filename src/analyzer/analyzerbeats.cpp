@@ -281,7 +281,46 @@ void AnalyzerBeats::storeResults(TrackPointer pTrack) {
         pBeats = mixxx::Beats::fromConstTempo(m_sampleRate, mixxx::audio::kStartFramePos, bpm);
     }
 
+    pBeats = foldIntoBpmRange(pBeats, pTrack->getDuration());
     pTrack->trySetBeats(pBeats);
+}
+
+// Keep detected tempos inside a fixed range so fast tracks (hardbass,
+// bounce, hard dance at 150-160 BPM) are never reported at half speed.
+// The beat tracker often locks onto every other kick; doubling or halving
+// the grid until it lands in [kMinBpm, kMaxBpm) picks the musical tempo.
+// static
+mixxx::BeatsPointer AnalyzerBeats::foldIntoBpmRange(
+        mixxx::BeatsPointer pBeats, double durationSeconds) {
+    constexpr double kMinBpm = 110.0;
+    constexpr double kMaxBpm = 220.0;
+    if (!pBeats || durationSeconds <= 0) {
+        return pBeats;
+    }
+    // At most a few steps: each one doubles or halves the tempo.
+    for (int i = 0; i < 4; ++i) {
+        const mixxx::Bpm bpm = pBeats->getBpmInRange(
+                mixxx::audio::kStartFramePos,
+                mixxx::audio::FramePos{durationSeconds * pBeats->getSampleRate()});
+        if (!bpm.isValid()) {
+            return pBeats;
+        }
+        std::optional<mixxx::BeatsPointer> scaled;
+        if (bpm.value() < kMinBpm) {
+            scaled = pBeats->tryScale(mixxx::Beats::BpmScale::Double);
+        } else if (bpm.value() >= kMaxBpm) {
+            scaled = pBeats->tryScale(mixxx::Beats::BpmScale::Halve);
+        } else {
+            return pBeats;
+        }
+        if (!scaled || !*scaled) {
+            return pBeats;
+        }
+        qDebug() << "AnalyzerBeats: moved BPM" << bpm << "into range"
+                 << kMinBpm << "-" << kMaxBpm;
+        pBeats = *scaled;
+    }
+    return pBeats;
 }
 
 // static
