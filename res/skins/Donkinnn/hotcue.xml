@@ -1,0 +1,28 @@
+<!--
+  Donkinnn DJ: hot cue pad. Shows the cue's colour once set.
+  Variables: Group, Number
+-->
+<Template>
+  <HotcueButton>
+    <TooltipId>hotcue</TooltipId>
+    <ObjectName>Pad</ObjectName>
+    <SizePolicy>me,f</SizePolicy>
+    <MinimumSize>30,26</MinimumSize>
+    <MaximumSize>-1,26</MaximumSize>
+    <Group><Variable name="Group"/></Group>
+    <Hotcue><Variable name="Number"/></Hotcue>
+    <NumberStates>3</NumberStates>
+    <State>
+      <Number>0</Number>
+      <Text><Variable name="Number"/></Text>
+    </State>
+    <State>
+      <Number>1</Number>
+      <Text><Variable name="Number"/></Text>
+    </State>
+    <State>
+      <Number>2</Number>
+      <Text><Variable name="Number"/></Text>
+    </State>
+  </HotcueButton>
+</Template>

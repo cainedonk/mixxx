@@ -75,7 +75,7 @@ void ScreenSaverHelper::triggerUserActivity()
     if (&IOPMAssertionDeclareUserActivity)
     {
         CFStringRef reasonForActivity = CFStringCreateWithCString(kCFAllocatorDefault, 
-                "Mixxx digital DJ software", kCFStringEncodingUTF8);
+                "Donkinnn DJ digital DJ software", kCFStringEncodingUTF8);
         IOReturn success = IOPMAssertionDeclareUserActivity(reasonForActivity,
                                          kIOPMUserActiveLocal,
                                          &s_userActivityAssertionID);
@@ -99,7 +99,7 @@ void ScreenSaverHelper::inhibitInternal()
 
     IOReturn success;
     CFStringRef reasonForActivity = CFStringCreateWithCString(kCFAllocatorDefault, 
-            "Mixxx digital DJ software", kCFStringEncodingUTF8);
+            "Donkinnn DJ digital DJ software", kCFStringEncodingUTF8);
     success = IOPMAssertionCreateWithName(kIOPMAssertionTypeNoDisplaySleep, kIOPMAssertionLevelOn, 
             reasonForActivity, &s_systemSleepAssertionID);
     CFRelease(reasonForActivity);

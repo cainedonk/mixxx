@@ -603,7 +603,7 @@ void MixxxMainWindow::alwaysHideMenuBarDlg() {
             "The Donkinnn DJ menu bar is hidden and can be toggled with a single press "
             "of the <b>Alt</b> key.<br><br>"
             "Click <b>%1</b> to agree.<br><br>"
-            "Click <b>%2</b> to disable that, for example if you don't use Mixxx "
+            "Click <b>%2</b> to disable that, for example if you don't use Donkinnn DJ "
             "with a keyboard.<br><br>"
             "You can change this setting any time in Preferences -> Interface."
             "<br>") // line break for some extra margin to the checkbox
@@ -1522,7 +1522,7 @@ void MixxxMainWindow::checkDirectRendering() {
                    "<b>slow and may tax your CPU heavily</b>. Either update "
                    "your<br>"
                    "configuration to enable direct rendering, or disable<br>"
-                   "the waveform displays in the Mixxx preferences by "
+                   "the waveform displays in the Donkinnn DJ preferences by "
                    "selecting<br>"
                    "\"Empty\" as the waveform display in the 'Interface' "
                    "section."));

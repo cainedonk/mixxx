@@ -123,6 +123,14 @@ bool WaveformRenderBeat::preprocessInner() {
             ? rendererBreadth / static_cast<float>(mixxx::kMaxSupportedStems)
             : rendererBreadth;
 
+    // Donkinnn DJ: like Serato, make bars and phrases easy to see. Every 4th
+    // beat (the start of a bar) is drawn thicker, and every 16th beat (the
+    // start of a 4-bar phrase) thicker still, counted from the first beat
+    // marker of the grid.
+    constexpr int kBeatsPerBar = 4;
+    constexpr int kBeatsPerPhrase = 16;
+    const auto firstMarker = trackBeats->cfirstmarker();
+
     for (auto it = trackBeats->iteratorFrom(startPosition);
             it != trackBeats->cend() && *it <= endPosition;
             ++it) {
@@ -133,8 +141,18 @@ bool WaveformRenderBeat::preprocessInner() {
 
         xBeatPoint = qRound(xBeatPoint * devicePixelRatio) / devicePixelRatio;
 
-        const float x1 = static_cast<float>(xBeatPoint);
-        const float x2 = x1 + 1.f;
+        const auto beatIndex = it - firstMarker;
+        const auto beatInPhrase =
+                ((beatIndex % kBeatsPerPhrase) + kBeatsPerPhrase) % kBeatsPerPhrase;
+        float lineWidth = 1.f;
+        if (beatInPhrase == 0) {
+            lineWidth = 4.f;
+        } else if (beatInPhrase % kBeatsPerBar == 0) {
+            lineWidth = 2.f;
+        }
+
+        const float x1 = static_cast<float>(xBeatPoint) - (lineWidth - 1.f) / 2.f;
+        const float x2 = x1 + lineWidth;
 
         if (m_isSlipRenderer && splitStemTracks) {
             for (int stemIdx = 0; stemIdx < mixxx::kMaxSupportedStems; ++stemIdx) {

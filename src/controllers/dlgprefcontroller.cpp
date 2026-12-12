@@ -229,9 +229,9 @@ DlgPrefController::DlgPrefController(
             "may not work correctly. "
             "Please select another mapping or disable the "
             "controller.</b></font><br><br>"
-            "This mapping was designed for a newer Mixxx Controller Engine "
-            "and cannot be used on your current Mixxx installation.<br>"
-            "Your Mixxx installation has Controller Engine version %1. "
+            "This mapping was designed for a newer Donkinnn DJ Controller Engine "
+            "and cannot be used on your current Donkinnn DJ installation.<br>"
+            "Your Donkinnn DJ installation has Controller Engine version %1. "
             "This mapping requires a Controller Engine version >= %2.<br><br>"
             "For more information visit the wiki page on "
             "<a "
@@ -487,7 +487,7 @@ QString DlgPrefController::mappingSupportLinks(
     if (!forumLink.isEmpty()) {
         linkList << coloredLinkString(
                 m_pLinkColor,
-                "Mixxx&nbsp;Forums",
+                "Community&nbsp;Forums",
                 forumLink);
     }
 
@@ -495,7 +495,7 @@ QString DlgPrefController::mappingSupportLinks(
     if (!wikiLink.isEmpty()) {
         linkList << coloredLinkString(
                 m_pLinkColor,
-                "Mixxx&nbsp;Wiki",
+                "Online&nbsp;Wiki",
                 wikiLink);
     }
 
@@ -503,7 +503,7 @@ QString DlgPrefController::mappingSupportLinks(
     if (!manualLink.isEmpty()) {
         linkList << coloredLinkString(
                 m_pLinkColor,
-                "Mixxx&nbsp;Manual",
+                "Online&nbsp;Manual",
                 manualLink);
     }
 

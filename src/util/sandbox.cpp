@@ -130,7 +130,7 @@ bool Sandbox::askForAccess(mixxx::FileInfo* pFileInfo) {
                     "\n\n%1\n\n"
                     "After clicking OK, you will see a file picker. "
                     "Please select '%2' to proceed or click Cancel if "
-                    "you don't want to grant Mixxx access and abort "
+                    "you don't want to grant Donkinnn DJ access and abort "
                     "this action.")
                     .arg(location, fileName));
 
@@ -472,17 +472,17 @@ QString Sandbox::migrateOldSettings() {
             title,
             QObject::tr(
                     "Due to macOS sandboxing, Donkinnn DJ needs your permission "
-                    "to access your music library and settings from Mixxx "
+                    "to access your music library and settings from Donkinnn DJ "
                     "versions before 2.3.0. After clicking OK, you will see a "
                     "file selection dialog. "
                     "\n\n"
-                    "To allow Mixxx to use your old library and settings, "
+                    "To allow Donkinnn DJ to use your old library and settings, "
                     "click the Open button in the file selection dialog. "
-                    "Mixxx will then move your old settings into the sandbox. "
+                    "Donkinnn DJ will then move your old settings into the sandbox. "
                     "This only needs to be done once."
                     "\n\n"
-                    "If you do not want to grant Mixxx access, click Cancel "
-                    "on the file picker. Mixxx will create a new music library "
+                    "If you do not want to grant Donkinnn DJ access, click Cancel "
+                    "on the file picker. Donkinnn DJ will create a new music library "
                     "and use default settings."));
 
     QString result = QFileDialog::getExistingDirectory(

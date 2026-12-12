@@ -15,6 +15,52 @@
 
 namespace {
 
+// Donkinnn DJ: BPMs written by other DJ software (e.g. Serato) are often
+// half the real tempo of fast tracks. Keep imported values in 110-220 BPM,
+// the same range the beat analyzer uses.
+constexpr double kDonkinnnMinBpm = 110.0;
+constexpr double kDonkinnnMaxBpm = 220.0;
+
+mixxx::Bpm foldImportedBpm(mixxx::Bpm bpm) {
+    if (!bpm.isValid()) {
+        return bpm;
+    }
+    double value = bpm.value();
+    for (int i = 0; i < 4 && value < kDonkinnnMinBpm; ++i) {
+        value *= 2;
+    }
+    for (int i = 0; i < 4 && value >= kDonkinnnMaxBpm; ++i) {
+        value /= 2;
+    }
+    return mixxx::Bpm(value);
+}
+
+mixxx::BeatsPointer foldImportedBeats(mixxx::BeatsPointer pBeats, double durationSeconds) {
+    if (!pBeats || durationSeconds <= 0) {
+        return pBeats;
+    }
+    for (int i = 0; i < 4; ++i) {
+        const mixxx::Bpm bpm = pBeats->getBpmInRange(mixxx::audio::kStartFramePos,
+                mixxx::audio::FramePos{durationSeconds * pBeats->getSampleRate()});
+        if (!bpm.isValid()) {
+            return pBeats;
+        }
+        std::optional<mixxx::BeatsPointer> scaled;
+        if (bpm.value() < kDonkinnnMinBpm) {
+            scaled = pBeats->tryScale(mixxx::Beats::BpmScale::Double);
+        } else if (bpm.value() >= kDonkinnnMaxBpm) {
+            scaled = pBeats->tryScale(mixxx::Beats::BpmScale::Halve);
+        } else {
+            return pBeats;
+        }
+        if (!scaled || !*scaled) {
+            return pBeats;
+        }
+        pBeats = *scaled;
+    }
+    return pBeats;
+}
+
 const mixxx::Logger kLogger("Track");
 
 constexpr bool kLogStats = false;
@@ -201,7 +247,7 @@ void Track::replaceMetadataFromSource(
             // missing or not valid! The BPM value in the metadata might be
             // imprecise (normalized or rounded), e.g. ID3v2 only supports
             // integer values.
-            beatsAndBpmModified = trySetBpmWhileLocked(importedBpm);
+            beatsAndBpmModified = trySetBpmWhileLocked(foldImportedBpm(importedBpm));
         }
         modified |= beatsAndBpmModified;
 
@@ -1310,9 +1356,10 @@ bool Track::importPendingBeatsWhileLocked() {
     // The sample rate is supposed to be consistent
     DEBUG_ASSERT(m_record.getStreamInfoFromSource()->getSignalInfo().getSampleRate() ==
             m_record.getMetadata().getStreamInfo().getSignalInfo().getSampleRate());
-    const auto pBeats =
+    const auto pBeats = foldImportedBeats(
             m_pBeatsImporterPending->importBeatsAndApplyTimingOffset(
-                    getLocation(), getType(), *m_record.getStreamInfoFromSource());
+                    getLocation(), getType(), *m_record.getStreamInfoFromSource()),
+            getDuration());
     DEBUG_ASSERT(m_pBeatsImporterPending->isEmpty());
     m_pBeatsImporterPending.reset();
     return setBeatsWhileLocked(pBeats);

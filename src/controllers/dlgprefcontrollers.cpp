@@ -60,9 +60,9 @@ DlgPrefControllers::DlgPrefControllers(DlgPreferences* pPreferences,
     txt_midithrough->setText(tr(
             "%1 is a virtual controller that allows to use e.g. the 'MIDI for light' "
             "mapping.<br/>"
-            "You need to restart Mixxx in order to enable it.<br/>"
+            "You need to restart Donkinnn DJ in order to enable it.<br/>"
             "<b>Note:</b> mappings meant for physical controllers can cause issues and "
-            "even render the Mixxx GUI unresponsive when being loaded to %1.")
+            "even render the Donkinnn DJ GUI unresponsive when being loaded to %1.")
                     .arg(kMidiThroughPortPrefix));
 #else
     line_midithrough->hide();
@@ -84,7 +84,7 @@ DlgPrefControllers::DlgPrefControllers(DlgPreferences* pPreferences,
             "\"User Mapping Folder\" then click the Reload button.")
                     .arg(coloredLinkString(
                             m_pLinkColor,
-                            QStringLiteral("Mixxx Controller Forums"),
+                            QStringLiteral("Controller Forums"),
                             MIXXX_CONTROLLER_FORUMS_URL)));
 
     txtHardwareCompatibility->setText(coloredLinkString(
@@ -94,7 +94,7 @@ DlgPrefControllers::DlgPrefControllers(DlgPreferences* pPreferences,
 
     txtControllerForums->setText(coloredLinkString(
             m_pLinkColor,
-            QStringLiteral("Mixxx Controller Forums"),
+            QStringLiteral("Controller Forums"),
             MIXXX_CONTROLLER_FORUMS_URL));
 
     txtControllerMappingFormat->setText(coloredLinkString(

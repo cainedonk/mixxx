@@ -1,0 +1,28 @@
+<!--
+  Donkinnn DJ: spinning platter. Variables: ChanNum
+-->
+<Template>
+  <WidgetGroup>
+    <ObjectName>PlatterBox</ObjectName>
+    <Layout>vertical</Layout>
+    <SizePolicy>f,f</SizePolicy>
+    <MinimumSize>118,118</MinimumSize>
+    <MaximumSize>118,118</MaximumSize>
+    <Children>
+      <Spinny>
+        <TooltipId>spinny</TooltipId>
+        <SizePolicy>me,me</SizePolicy>
+        <MinimumSize>100,100</MinimumSize>
+        <Group>[Channel<Variable name="ChanNum"/>]</Group>
+        <PathBackground scalemode="STRETCH_ASPECT">skin:img/platter_bg.svg</PathBackground>
+        <PathForeground scalemode="STRETCH_ASPECT">skin:img/platter_line.svg</PathForeground>
+        <PathGhost scalemode="STRETCH_ASPECT">skin:img/platter_ghost.svg</PathGhost>
+        <ShowCoverControl>[Skin],show_coverart</ShowCoverControl>
+      </Spinny>
+    </Children>
+    <Connection>
+      <ConfigKey persist="true">[Skin],show_spinnies</ConfigKey>
+      <BindProperty>visible</BindProperty>
+    </Connection>
+  </WidgetGroup>
+</Template>

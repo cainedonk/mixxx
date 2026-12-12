@@ -227,7 +227,7 @@ TrackPointer BrowseTableModel::getTrackByRef(const TrackRef& trackRef) const {
         QMessageBox::critical(nullptr,
                 tr("Donkinnn DJ Library"),
                 tr("Could not load the following file because it is in use by "
-                   "Mixxx or another application.") +
+                   "Donkinnn DJ or another application.") +
                         "\n" + trackRef.getLocation());
         return TrackPointer();
     }

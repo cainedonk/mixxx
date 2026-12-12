@@ -1503,7 +1503,7 @@ QString RekordboxFeature::formatRootViewHtml() const {
             "the Rekordbox Export mode.<br/>"
             "Rekordbox can only export to USB or SD devices with a FAT or "
             "HFS file system.<br/>"
-            "Mixxx can read a database from any device that contains the "
+            "Donkinnn DJ can read a database from any device that contains the "
             "database folders (<tt>PIONEER</tt> and <tt>Contents</tt>).<br/>"
             "Not supported are Rekordbox databases that have been moved to "
             "an external device via<br/>"

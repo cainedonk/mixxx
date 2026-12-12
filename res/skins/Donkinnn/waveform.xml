@@ -1,0 +1,140 @@
+<!--
+  Donkinnn DJ: one big scrolling waveform for a deck.
+  Variables: ChanNum, SignalColor
+-->
+<Template>
+  <SetVariable name="Group">[Channel<Variable name="ChanNum"/>]</SetVariable>
+  <SetVariable name="BgColorWaveform">#0c0c0c</SetVariable>
+  <WidgetGroup>
+    <ObjectName>WaveformBox</ObjectName>
+    <Layout>vertical</Layout>
+    <SizePolicy>me,me</SizePolicy>
+    <Children>
+      <Visual>
+        <SizePolicy>me,me</SizePolicy>
+        <TooltipId>waveform_display</TooltipId>
+        <Channel><Variable name="ChanNum"/></Channel>
+        <BgColor><Variable name="BgColorWaveform"/></BgColor>
+        <SignalColor><Variable name="SignalColor"/></SignalColor>
+        <!-- Default colors are used for high/mid/low: blue/green/red -->
+        <SignalHighColor></SignalHighColor>
+        <SignalMidColor></SignalMidColor>
+        <SignalLowColor></SignalLowColor>
+        <SignalRGBHighColor></SignalRGBHighColor>
+        <SignalRGBMidColor></SignalRGBMidColor>
+        <SignalRGBLowColor></SignalRGBLowColor>
+        <BeatColor><Variable name="BeatColor"/></BeatColor>
+        <AxesColor><Variable name="AxesColor"/></AxesColor>
+        <BeatHighlightColor></BeatHighlightColor>
+        <PlayPosColor><Variable name="PlayPosColor"/></PlayPosColor>
+        <EndOfTrackColor><Variable name="EndOfTrackColor"/></EndOfTrackColor>
+        <SlipBorderOutlineColor><Variable name="SlipBorderOutlineColor"/></SlipBorderOutlineColor>
+        <SlipBorderTopOutlineSize>10</SlipBorderTopOutlineSize>
+        <SlipBorderBottomOutlineSize>20</SlipBorderBottomOutlineSize>
+        <PassthroughLabelColor><Variable name="PassthroughLabelColor"/></PassthroughLabelColor>
+        <DimBrightThreshold><Variable name="DimBrightThresholdWaveform"/></DimBrightThreshold>
+        <!--
+        The hotcues not represented by a button in the current skin show only in the waveform under two circumstances:
+          - if a MIDI device which supports more hotcues than buttons are in the current skin has them activated
+          - if you change from a skin which supports more hotcues than buttons are in the current skin (and has them activated)
+        -->
+        <DefaultMark>
+          <Align>bottom|right</Align>
+          <Color>#FF0000</Color>
+          <TextColor>#FFFFFF</TextColor>
+          <Text> %1 </Text>
+        </DefaultMark>
+        <!-- Cue -->
+        <Mark>
+          <Control>cue_point</Control>
+          <Text>CUE</Text>
+          <Align>top|right</Align>
+          <Color><Variable name="CueColor"/></Color>
+          <TextColor>#FFFFFF</TextColor>
+        </Mark>
+        <!-- Loop -->
+        <MarkRange>
+          <StartControl>loop_start_position</StartControl>
+          <EndControl>loop_end_position</EndControl>
+          <EnabledControl>loop_enabled</EnabledControl>
+          <Color><Variable name="LoopColor"/></Color>
+          <Opacity>0.8</Opacity>
+          <DisabledColor>#FFFFFF</DisabledColor>
+          <DisabledOpacity>0.5</DisabledOpacity>
+        </MarkRange>
+        <Mark>
+          <Control>loop_start_position</Control>
+          <Text>&#8635;</Text>
+          <Icon>skin:img/mark_loop.svg</Icon>
+          <Align>top|left</Align>
+          <Color><Variable name="LoopColor"/></Color>
+          <TextColor>#FFFFFF</TextColor>
+        </Mark>
+        <Mark>
+          <Control>loop_end_position</Control>
+          <!-- <Text>&#8635;</Text> -->
+          <Align>top|right</Align>
+          <Color><Variable name="LoopColor"/></Color>
+          <TextColor>#FFFFFF</TextColor>
+        </Mark>
+        <!-- Intro -->
+        <MarkRange>
+          <StartControl>intro_start_position</StartControl>
+          <EndControl>intro_end_position</EndControl>
+          <VisibilityControl>[Skin],show_intro_outro_cues</VisibilityControl>
+          <Color><Variable name="IntroOutroColor"/></Color>
+          <Opacity>0.1</Opacity>
+          <DurationTextColor>#ffffff</DurationTextColor>
+          <DurationTextLocation>after</DurationTextLocation>
+        </MarkRange>
+        <Mark>
+          <Control>intro_start_position</Control>
+          <Text>&#9698;</Text>
+          <Icon>skin:img/mark_intro.svg</Icon>
+          <VisibilityControl>[Skin],show_intro_outro_cues</VisibilityControl>
+          <Align>top|right</Align>
+          <Color><Variable name="IntroOutroColor"/></Color>
+          <TextColor>#FFFFFF</TextColor>
+        </Mark>
+        <Mark>
+          <Control>intro_end_position</Control>
+          <VisibilityControl>[Skin],show_intro_outro_cues</VisibilityControl>
+          <Text>&#9698;</Text>
+          <Icon>skin:img/mark_intro.svg</Icon>
+          <Align>top|left</Align>
+          <Color><Variable name="IntroOutroColor"/></Color>
+          <TextColor>#FFFFFF</TextColor>
+        </Mark>
+        <!-- Outro -->
+        <MarkRange>
+          <StartControl>outro_start_position</StartControl>
+          <EndControl>outro_end_position</EndControl>
+          <VisibilityControl>[Skin],show_intro_outro_cues</VisibilityControl>
+          <Color><Variable name="IntroOutroColor"/></Color>
+          <Opacity>0.1</Opacity>
+          <DurationTextColor>#ffffff</DurationTextColor>
+          <DurationTextLocation>before</DurationTextLocation>
+        </MarkRange>
+        <Mark>
+          <Control>outro_start_position</Control>
+          <VisibilityControl>[Skin],show_intro_outro_cues</VisibilityControl>
+          <Text>&#9699;</Text>
+          <Icon>skin:img/mark_outro.svg</Icon>
+          <Align>top|right</Align>
+          <Color><Variable name="IntroOutroColor"/></Color>
+          <TextColor>#FFFFFF</TextColor>
+        </Mark>
+        <Mark>
+          <Control>outro_end_position</Control>
+          <Text>&#9699;</Text>
+          <Icon>skin:img/mark_outro.svg</Icon>
+          <VisibilityControl>[Skin],show_intro_outro_cues</VisibilityControl>
+          <Align>top|left</Align>
+          <Color><Variable name="IntroOutroColor"/></Color>
+          <TextColor>#FFFFFF</TextColor>
+        </Mark>
+      </Visual>
+
+    </Children>
+  </WidgetGroup>
+</Template>

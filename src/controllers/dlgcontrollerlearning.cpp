@@ -497,7 +497,7 @@ void DlgControllerLearning::controlPicked(const ConfigKey& control) {
         QMessageBox msg(QMessageBox::Warning,
                 VersionStore::applicationName(),
                 tr("The selected control does not exist.<br>"
-                   "This likely a bug. Please report it on the Mixxx bug "
+                   "This likely a bug. Please report it on the Donkinnn DJ bug "
                    "tracker.<br>"
                    "<a href='https://github.com/mixxxdj/mixxx/issues'>"
                    "https://github.com/mixxxdj/mixxx/issues</a>"

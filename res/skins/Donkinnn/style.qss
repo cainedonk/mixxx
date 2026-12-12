@@ -1,0 +1,364 @@
+/* Donkinnn DJ theme: flat greys like Serato, white text, coloured actions.
+   Deck accents: 1/3 blue, 2/4 orange. */
+
+/* ---------- Base ---------- */
+#Mixxx, WWidgetGroup, QSplitter, WLabel, WTrackProperty, WNumber, WNumberPos,
+WNumberRate, WKey, WTime {
+  font-family: "Segoe UI", "Open Sans", Arial, sans-serif;
+  color: #e8e8e8;
+}
+#Mixxx {
+  background-color: #141414;
+}
+QToolTip {
+  background-color: #1f1f1f;
+  color: #e8e8e8;
+  border: 1px solid #3a3a3a;
+  padding: 4px;
+}
+
+/* Menu bar */
+WMainMenuBar, QMenuBar {
+  background-color: #0d0d0d;
+  color: #cfcfcf;
+  border: none;
+}
+WMainMenuBar::item, QMenuBar::item {
+  background-color: transparent;
+  padding: 3px 8px;
+}
+WMainMenuBar::item:selected, QMenuBar::item:selected {
+  background-color: #2e2e2e;
+}
+QMenu {
+  background-color: #1c1c1c;
+  color: #e8e8e8;
+  border: 1px solid #333333;
+}
+QMenu::item:selected {
+  background-color: #3a3a3a;
+}
+QMenu::separator {
+  height: 1px;
+  background: #333333;
+}
+
+/* ---------- Top bar ---------- */
+#TopBar {
+  background-color: #0d0d0d;
+  border-bottom: 1px solid #262626;
+  padding: 2px 6px;
+}
+#DonkinnnLogo {
+  image: url(skin:donkinnn_toolbar_logo.svg) no-repeat left center;
+}
+#Clock {
+  font-size: 15px;
+  font-weight: bold;
+  color: #e8e8e8;
+}
+
+/* ---------- Decks ---------- */
+#DeckRow {
+  background-color: #1a1a1a;
+  border-bottom: 1px solid #262626;
+}
+#Deck1, #Deck2, #Deck3, #Deck4 {
+  background-color: #1f1f1f;
+  border: 1px solid #2a2a2a;
+  border-radius: 4px;
+  margin: 6px;
+  padding: 6px 8px;
+}
+#Deck1, #Deck3 { border-top: 3px solid #3aa0ff; }
+#Deck2, #Deck4 { border-top: 3px solid #ff8a3d; }
+
+#DeckNumber {
+  font-size: 12px;
+  font-weight: bold;
+  color: #111111;
+  background-color: #8a8a8a;
+  border-radius: 3px;
+}
+#Deck1 #DeckNumber, #Deck3 #DeckNumber { background-color: #3aa0ff; }
+#Deck2 #DeckNumber, #Deck4 #DeckNumber { background-color: #ff8a3d; }
+
+#Title {
+  font-size: 17px;
+  font-weight: bold;
+  color: #ffffff;
+  padding-left: 6px;
+}
+#Artist {
+  font-size: 13px;
+  color: #9a9a9a;
+  padding-left: 6px;
+}
+#TimeLeft {
+  font-size: 20px;
+  font-weight: bold;
+  color: #ffffff;
+}
+#Bpm {
+  font-size: 24px;
+  font-weight: bold;
+  color: #ffffff;
+}
+#Deck1 #Bpm, #Deck3 #Bpm { color: #6cc0ff; }
+#Deck2 #Bpm, #Deck4 #Bpm { color: #ffa565; }
+#KeyText {
+  font-size: 13px;
+  font-weight: bold;
+  color: #b6e36b;
+}
+#Pitch {
+  font-size: 13px;
+  color: #cfcfcf;
+}
+
+/* ---------- Buttons ---------- */
+WPushButton {
+  font-size: 12px;
+  font-weight: bold;
+  color: #e8e8e8;
+  background-color: #2c2c2c;
+  border: 1px solid #3a3a3a;
+  border-radius: 3px;
+  outline: none;
+}
+WPushButton:hover {
+  background-color: #383838;
+}
+WPushButton[pressed="true"] {
+  background-color: #4a4a4a;
+}
+#CueBtn {
+  color: #ff9a2e;
+  border-color: #6b4214;
+}
+#CueBtn[displayValue="1"] {
+  background-color: #ff8a00;
+  color: #111111;
+}
+#PlayBtn {
+  color: #57e07c;
+  border-color: #1f5c31;
+  font-size: 13px;
+}
+#PlayBtn[displayValue="1"] {
+  background-color: #2fd35c;
+  color: #0b0b0b;
+}
+#SyncBtn[displayValue="1"] {
+  background-color: #3aa0ff;
+  border-color: #3aa0ff;
+  color: #0b0b0b;
+}
+#KeyLockBtn {
+  font-size: 10px;
+}
+#KeyLockBtn[displayValue="1"] {
+  background-color: #d94fff;
+  border-color: #d94fff;
+  color: #0b0b0b;
+}
+#LoopBtn[displayValue="1"] {
+  background-color: #2fd35c;
+  border-color: #2fd35c;
+  color: #0b0b0b;
+}
+#LoopArrow {
+  font-size: 15px;
+}
+#SmallBtn {
+  font-size: 10px;
+  color: #bdbdbd;
+}
+#TopBtn {
+  font-size: 11px;
+}
+#TopBtn[displayValue="1"] {
+  background-color: #e8e8e8;
+  color: #111111;
+}
+#RecBtn {
+  font-size: 11px;
+  color: #ff5a5a;
+}
+#RecBtn[displayValue="1"], #RecBtn[displayValue="2"] {
+  background-color: #e02424;
+  color: #ffffff;
+}
+
+/* Hot cue pads: unset pads are dark, set pads take the cue colour. */
+#Pad {
+  font-size: 12px;
+  font-weight: bold;
+  color: #8a8a8a;
+  background-color: #262626;
+  border: 1px solid #333333;
+  border-radius: 3px;
+}
+#Pad[displayValue="1"], #Pad[displayValue="2"] {
+  color: #111111;
+  border: none;
+}
+
+/* Loop size box */
+#LoopSize {
+  font-size: 15px;
+  font-weight: bold;
+  color: #ffffff;
+  background-color: #141414;
+  border: 1px solid #3a3a3a;
+  border-radius: 3px;
+  selection-background-color: #3a3a3a;
+}
+#LoopSize::up-button, #LoopSize::down-button {
+  width: 0px;
+}
+
+/* Platters */
+#PlatterBox {
+  margin: 8px 2px;
+}
+
+/* ---------- Waveforms ---------- */
+#Waveforms {
+  background-color: #0c0c0c;
+}
+#WaveformBox {
+  border-bottom: 1px solid #262626;
+}
+
+/* ---------- Splitters ---------- */
+QSplitter::handle {
+  background-color: #262626;
+}
+QSplitter::handle:vertical {
+  height: 4px;
+}
+QSplitter::handle:horizontal {
+  width: 4px;
+}
+
+/* ---------- Library ---------- */
+#SidebarBox {
+  background-color: #181818;
+}
+WSearchLineEdit {
+  font-size: 13px;
+  color: #e8e8e8;
+  background-color: #222222;
+  border: 1px solid #333333;
+  border-radius: 3px;
+  margin: 6px;
+  padding: 4px 6px;
+  selection-background-color: #4a4a4a;
+}
+WLibrarySidebar {
+  font-size: 13px;
+  color: #d8d8d8;
+  background-color: #181818;
+  border: none;
+  outline: none;
+  show-decoration-selected: 0;
+}
+WLibrarySidebar::item {
+  padding: 3px 2px;
+}
+WLibrarySidebar::item:selected {
+  background-color: #3a3a3a;
+  color: #ffffff;
+}
+WLibrary {
+  background-color: #141414;
+}
+WTrackTableView, WLibraryTableView, QTableView {
+  font-size: 13px;
+  color: #e2e2e2;
+  background-color: #161616;
+  alternate-background-color: #1b1b1b;
+  gridline-color: #222222;
+  border: none;
+  outline: none;
+  selection-color: #ffffff;
+  selection-background-color: #464646;
+}
+QHeaderView {
+  background-color: #1f1f1f;
+}
+QHeaderView::section {
+  font-size: 11px;
+  font-weight: bold;
+  color: #9a9a9a;
+  background-color: #1f1f1f;
+  border: none;
+  border-right: 1px solid #2a2a2a;
+  padding: 4px 6px;
+}
+QHeaderView::section:hover {
+  color: #ffffff;
+}
+QTableView QLineEdit, QTreeView QLineEdit {
+  color: #ffffff;
+  background-color: #2a2a2a;
+  selection-background-color: #4a4a4a;
+}
+
+/* Library feature pages (Analyze, Auto DJ, Recording ...) */
+WLibrary QPushButton, WLibrary QRadioButton, WLibrary QLabel, WLibrary QCheckBox {
+  color: #e2e2e2;
+  font-size: 12px;
+}
+WLibrary QPushButton {
+  background-color: #2c2c2c;
+  border: 1px solid #3a3a3a;
+  border-radius: 3px;
+  padding: 4px 10px;
+}
+WLibrary QPushButton:hover {
+  background-color: #383838;
+}
+WLibrary QPushButton:checked {
+  background-color: #e8e8e8;
+  color: #111111;
+}
+WLibrary QWidget {
+  background-color: #161616;
+}
+
+/* Scrollbars */
+QScrollBar:vertical {
+  background: #141414;
+  width: 12px;
+  margin: 0;
+}
+QScrollBar:horizontal {
+  background: #141414;
+  height: 12px;
+  margin: 0;
+}
+QScrollBar::handle {
+  background: #3a3a3a;
+  border-radius: 5px;
+  min-height: 30px;
+  min-width: 30px;
+  margin: 2px;
+}
+QScrollBar::handle:hover {
+  background: #555555;
+}
+QScrollBar::add-line, QScrollBar::sub-line {
+  width: 0px;
+  height: 0px;
+}
+QScrollBar::add-page, QScrollBar::sub-page {
+  background: none;
+}
+
+/* Track context menus, dialogs opened from the skin */
+WTrackMenu, WTrackMenu QMenu, WSearchLineEdit QMenu {
+  background-color: #1c1c1c;
+  color: #e8e8e8;
+}

@@ -1,0 +1,30 @@
+<!--
+  Donkinnn DJ: flat text button.
+  Variables:
+    ObjectName : style name
+    Text       : label
+    Key        : control clicked and shown (group,item)
+    Width      : fixed width in px
+-->
+<Template>
+  <PushButton>
+    <ObjectName><Variable name="ObjectName"/></ObjectName>
+    <TooltipId><Variable name="TooltipId"/></TooltipId>
+    <SizePolicy>f,f</SizePolicy>
+    <MinimumSize><Variable name="Width"/>,<Variable name="Height"/></MinimumSize>
+    <MaximumSize><Variable name="Width"/>,<Variable name="Height"/></MaximumSize>
+    <NumberStates>2</NumberStates>
+    <State>
+      <Number>0</Number>
+      <Text><Variable name="Text"/></Text>
+    </State>
+    <State>
+      <Number>1</Number>
+      <Text><Variable name="Text"/></Text>
+    </State>
+    <Connection>
+      <ConfigKey><Variable name="Key"/></ConfigKey>
+      <ButtonState>LeftButton</ButtonState>
+    </Connection>
+  </PushButton>
+</Template>

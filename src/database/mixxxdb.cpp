@@ -100,7 +100,7 @@ bool MixxxDb::initDatabaseSchema(
                 upgradeFailed,
                 upgradeToVersionFailed + "\n" +
                         tr("Your mixxxdb.sqlite file was created by a newer "
-                           "version of Mixxx and is incompatible.") +
+                           "version of Donkinnn DJ and is incompatible.") +
                         "\n\n" + okToExit,
                 QMessageBox::Ok);
         return false; // abort

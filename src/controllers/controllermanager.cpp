@@ -258,6 +258,16 @@ void ControllerManager::slotSetUpDevices() {
         // The filename for this device name.
         QString deviceName = sanitizeDeviceName(name);
 
+        // Donkinnn DJ: set up the Hercules DJControl Inpulse 200 MK2 with our
+        // mapping the first time it is seen, so it works without any setup.
+        if (name.contains(QStringLiteral("Inpulse 200 MK2"), Qt::CaseInsensitive) &&
+                getConfiguredMappingFileForDevice(deviceName).isEmpty()) {
+            qInfo() << "Donkinnn DJ: enabling Inpulse 200 MK2 mapping for" << name;
+            m_pConfig->setValue(ConfigKey("[Controller]", deviceName), 1);
+            m_pConfig->setValue(ConfigKey(kSettingsGroup, deviceName),
+                    QStringLiteral("Hercules_DJControl_Inpulse_200_MK2.midi.xml"));
+        }
+
         // Check if device is enabled
         if (!m_pConfig->getValue(ConfigKey("[Controller]", deviceName), 0)) {
             continue;

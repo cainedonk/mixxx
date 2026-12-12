@@ -114,6 +114,29 @@ SkinPointer SkinLoader::getConfiguredSkin() const {
         m_pConfig->setValue(donkinnnSkinMigrated, true);
     }
 
+    // Donkinnn DJ: Serato-style clean layout. Hide the panels that a DJ with
+    // a controller does not need on screen, once, for existing settings too.
+    // They can still be shown with the buttons in the top bar.
+    const ConfigKey donkinnnLayoutVersion(QStringLiteral("[Donkinnn]"),
+            QStringLiteral("LayoutVersion"));
+    if (m_pConfig->getValue<int>(donkinnnLayoutVersion, 0) < 2) {
+        const QStringList hide = {
+                QStringLiteral("show_effectrack"),
+                QStringLiteral("show_4effectunits"),
+                QStringLiteral("show_samplers"),
+                QStringLiteral("show_microphones"),
+                QStringLiteral("show_mixer"),
+                QStringLiteral("show_intro_outro_cues"),
+                QStringLiteral("show_beatgrid_controls"),
+                QStringLiteral("show_preview_decks"),
+                QStringLiteral("show_library_coverart"),
+        };
+        for (const QString& item : hide) {
+            m_pConfig->setValue(ConfigKey(QStringLiteral("[Skin]"), item), 0);
+        }
+        m_pConfig->setValue(donkinnnLayoutVersion, 2);
+    }
+
     // Try to load the desired skin
     DEBUG_ASSERT(!configSkin.isEmpty());
     SkinPointer pSkin = getSkin(configSkin);

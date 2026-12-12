@@ -1,0 +1,286 @@
+<!--
+  Donkinnn DJ: one deck panel, Serato style.
+    Line 1: title ............ time left   BPM
+    Line 2: artist ............ key   pitch
+    Overview of the whole track with cue points
+    Pads 1-8 | CUE PLAY SYNC | < size LOOP > | grid nudge
+  Variables: ChanNum
+-->
+<Template>
+  <SetVariable name="Group">[Channel<Variable name="ChanNum"/>]</SetVariable>
+  <WidgetGroup>
+    <ObjectName>Deck<Variable name="ChanNum"/></ObjectName>
+    <Layout>vertical</Layout>
+    <SizePolicy>me,f</SizePolicy>
+    <Children>
+
+      <!-- Title / time / BPM -->
+      <WidgetGroup>
+        <Layout>horizontal</Layout>
+        <SizePolicy>me,f</SizePolicy>
+        <Children>
+          <Label>
+            <ObjectName>DeckNumber</ObjectName>
+            <Size>22f,22f</Size>
+            <Text><Variable name="ChanNum"/></Text>
+            <Alignment>center</Alignment>
+          </Label>
+          <TrackProperty>
+            <ObjectName>Title</ObjectName>
+            <TooltipId>track_title</TooltipId>
+            <SizePolicy>me,f</SizePolicy>
+            <MinimumSize>40,24</MinimumSize>
+            <Property>title</Property>
+            <Alignment>left</Alignment>
+            <Elide>right</Elide>
+            <Channel><Variable name="ChanNum"/></Channel>
+          </TrackProperty>
+          <NumberPos>
+            <ObjectName>TimeLeft</ObjectName>
+            <TooltipId>track_time</TooltipId>
+            <SizePolicy>min,f</SizePolicy>
+            <MinimumSize>96,24</MinimumSize>
+            <Alignment>right</Alignment>
+            <Channel><Variable name="ChanNum"/></Channel>
+            <Connection>
+              <ConfigKey><Variable name="Group"/>,playposition</ConfigKey>
+            </Connection>
+          </NumberPos>
+          <NumberBpm>
+            <ObjectName>Bpm</ObjectName>
+            <TooltipId>visual_bpm</TooltipId>
+            <SizePolicy>f,f</SizePolicy>
+            <MinimumSize>92,24</MinimumSize>
+            <MaximumSize>92,24</MaximumSize>
+            <Alignment>right</Alignment>
+            <Channel><Variable name="ChanNum"/></Channel>
+            <NumberOfDigits>1</NumberOfDigits>
+            <Connection>
+              <ConfigKey><Variable name="Group"/>,visual_bpm</ConfigKey>
+            </Connection>
+          </NumberBpm>
+        </Children>
+      </WidgetGroup>
+
+      <!-- Artist / key / pitch -->
+      <WidgetGroup>
+        <Layout>horizontal</Layout>
+        <SizePolicy>me,f</SizePolicy>
+        <Children>
+          <WidgetGroup><Size>22f,1f</Size></WidgetGroup>
+          <TrackProperty>
+            <ObjectName>Artist</ObjectName>
+            <TooltipId>track_artist</TooltipId>
+            <SizePolicy>me,f</SizePolicy>
+            <MinimumSize>40,18</MinimumSize>
+            <Property>artist</Property>
+            <Alignment>left</Alignment>
+            <Elide>right</Elide>
+            <Channel><Variable name="ChanNum"/></Channel>
+          </TrackProperty>
+          <Key>
+            <ObjectName>KeyText</ObjectName>
+            <TooltipId>visual_key</TooltipId>
+            <SizePolicy>min,f</SizePolicy>
+            <MinimumSize>50,18</MinimumSize>
+            <Alignment>right</Alignment>
+            <Channel><Variable name="ChanNum"/></Channel>
+            <Connection>
+              <ConfigKey><Variable name="Group"/>,visual_key</ConfigKey>
+            </Connection>
+          </Key>
+          <NumberRate>
+            <ObjectName>Pitch</ObjectName>
+            <TooltipId>rate_display</TooltipId>
+            <SizePolicy>f,f</SizePolicy>
+            <MinimumSize>92,18</MinimumSize>
+            <MaximumSize>92,18</MaximumSize>
+            <Alignment>right</Alignment>
+            <Channel><Variable name="ChanNum"/></Channel>
+            <NumberOfDigits>2</NumberOfDigits>
+          </NumberRate>
+        </Children>
+      </WidgetGroup>
+
+      <WidgetGroup><Size>1min,4f</Size></WidgetGroup>
+
+      <Template src="skin:overview.xml"/>
+
+      <WidgetGroup><Size>1min,6f</Size></WidgetGroup>
+
+      <!-- Controls -->
+      <WidgetGroup>
+        <ObjectName>DeckControls</ObjectName>
+        <Layout>horizontal</Layout>
+        <SizePolicy>me,f</SizePolicy>
+        <Children>
+
+          <!-- Transport -->
+          <WidgetGroup>
+            <Layout>vertical</Layout>
+            <SizePolicy>f,f</SizePolicy>
+            <Children>
+              <WidgetGroup>
+                <Layout>horizontal</Layout>
+                <Children>
+                  <Template src="skin:btn.xml">
+                    <SetVariable name="ObjectName">CueBtn</SetVariable>
+                    <SetVariable name="TooltipId">cue_default_cue_gotoandstop</SetVariable>
+                    <SetVariable name="Text">CUE</SetVariable>
+                    <SetVariable name="Key"><Variable name="Group"/>,cue_default</SetVariable>
+                    <SetVariable name="Width">58</SetVariable>
+                    <SetVariable name="Height">26</SetVariable>
+                  </Template>
+                  <WidgetGroup><Size>4f,1f</Size></WidgetGroup>
+                  <Template src="skin:btn_action.xml">
+                    <SetVariable name="ObjectName">PlayBtn</SetVariable>
+                    <SetVariable name="TooltipId">play_cue_set</SetVariable>
+                    <SetVariable name="Text">▶ ❚❚</SetVariable>
+                    <SetVariable name="Key"><Variable name="Group"/>,play</SetVariable>
+                    <SetVariable name="LightKey"><Variable name="Group"/>,play_indicator</SetVariable>
+                    <SetVariable name="Width">58</SetVariable>
+                    <SetVariable name="Height">26</SetVariable>
+                  </Template>
+                </Children>
+              </WidgetGroup>
+              <WidgetGroup><Size>1f,4f</Size></WidgetGroup>
+              <WidgetGroup>
+                <Layout>horizontal</Layout>
+                <Children>
+                  <Template src="skin:btn.xml">
+                    <SetVariable name="ObjectName">SyncBtn</SetVariable>
+                    <SetVariable name="TooltipId">sync_enabled</SetVariable>
+                    <SetVariable name="Text">SYNC</SetVariable>
+                    <SetVariable name="Key"><Variable name="Group"/>,sync_enabled</SetVariable>
+                    <SetVariable name="Width">58</SetVariable>
+                    <SetVariable name="Height">26</SetVariable>
+                  </Template>
+                  <WidgetGroup><Size>4f,1f</Size></WidgetGroup>
+                  <Template src="skin:btn.xml">
+                    <SetVariable name="ObjectName">KeyLockBtn</SetVariable>
+                    <SetVariable name="TooltipId">keylock</SetVariable>
+                    <SetVariable name="Text">KEY LOCK</SetVariable>
+                    <SetVariable name="Key"><Variable name="Group"/>,keylock</SetVariable>
+                    <SetVariable name="Width">58</SetVariable>
+                    <SetVariable name="Height">26</SetVariable>
+                  </Template>
+                </Children>
+              </WidgetGroup>
+            </Children>
+          </WidgetGroup>
+
+          <WidgetGroup><Size>10f,1f</Size></WidgetGroup>
+
+          <!-- Hot cue pads 1-8 -->
+          <WidgetGroup>
+            <Layout>vertical</Layout>
+            <SizePolicy>me,f</SizePolicy>
+            <Children>
+              <WidgetGroup>
+                <Layout>horizontal</Layout>
+                <SizePolicy>me,f</SizePolicy>
+                <Children>
+                  <Template src="skin:hotcue.xml"><SetVariable name="Number">1</SetVariable></Template>
+                  <WidgetGroup><Size>4f,1f</Size></WidgetGroup>
+                  <Template src="skin:hotcue.xml"><SetVariable name="Number">2</SetVariable></Template>
+                  <WidgetGroup><Size>4f,1f</Size></WidgetGroup>
+                  <Template src="skin:hotcue.xml"><SetVariable name="Number">3</SetVariable></Template>
+                  <WidgetGroup><Size>4f,1f</Size></WidgetGroup>
+                  <Template src="skin:hotcue.xml"><SetVariable name="Number">4</SetVariable></Template>
+                </Children>
+              </WidgetGroup>
+              <WidgetGroup><Size>1f,4f</Size></WidgetGroup>
+              <WidgetGroup>
+                <Layout>horizontal</Layout>
+                <SizePolicy>me,f</SizePolicy>
+                <Children>
+                  <Template src="skin:hotcue.xml"><SetVariable name="Number">5</SetVariable></Template>
+                  <WidgetGroup><Size>4f,1f</Size></WidgetGroup>
+                  <Template src="skin:hotcue.xml"><SetVariable name="Number">6</SetVariable></Template>
+                  <WidgetGroup><Size>4f,1f</Size></WidgetGroup>
+                  <Template src="skin:hotcue.xml"><SetVariable name="Number">7</SetVariable></Template>
+                  <WidgetGroup><Size>4f,1f</Size></WidgetGroup>
+                  <Template src="skin:hotcue.xml"><SetVariable name="Number">8</SetVariable></Template>
+                </Children>
+              </WidgetGroup>
+            </Children>
+          </WidgetGroup>
+
+          <WidgetGroup><Size>10f,1f</Size></WidgetGroup>
+
+          <!-- Auto loop:  <  size  LOOP  >  and beat grid nudge -->
+          <WidgetGroup>
+            <Layout>vertical</Layout>
+            <SizePolicy>f,f</SizePolicy>
+            <Children>
+              <WidgetGroup>
+                <ObjectName>LoopBox</ObjectName>
+                <Layout>horizontal</Layout>
+                <Children>
+                  <Template src="skin:btn.xml">
+                    <SetVariable name="ObjectName">LoopArrow</SetVariable>
+                    <SetVariable name="TooltipId">loop_halve</SetVariable>
+                    <SetVariable name="Text">&lt;</SetVariable>
+                    <SetVariable name="Key"><Variable name="Group"/>,loop_halve</SetVariable>
+                    <SetVariable name="Width">26</SetVariable>
+                    <SetVariable name="Height">26</SetVariable>
+                  </Template>
+                  <BeatSpinBox>
+                    <ObjectName>LoopSize</ObjectName>
+                    <TooltipId>beatloop_size</TooltipId>
+                    <SizePolicy>f,f</SizePolicy>
+                    <MinimumSize>52,26</MinimumSize>
+                    <MaximumSize>52,26</MaximumSize>
+                    <Value><Variable name="Group"/>,beatloop_size</Value>
+                  </BeatSpinBox>
+                  <Template src="skin:btn_action.xml">
+                    <SetVariable name="ObjectName">LoopBtn</SetVariable>
+                    <SetVariable name="TooltipId">beatloop_activate</SetVariable>
+                    <SetVariable name="Text">LOOP</SetVariable>
+                    <SetVariable name="Key"><Variable name="Group"/>,beatloop_activate</SetVariable>
+                    <SetVariable name="LightKey"><Variable name="Group"/>,loop_enabled</SetVariable>
+                    <SetVariable name="Width">52</SetVariable>
+                    <SetVariable name="Height">26</SetVariable>
+                  </Template>
+                  <Template src="skin:btn.xml">
+                    <SetVariable name="ObjectName">LoopArrow</SetVariable>
+                    <SetVariable name="TooltipId">loop_double</SetVariable>
+                    <SetVariable name="Text">&gt;</SetVariable>
+                    <SetVariable name="Key"><Variable name="Group"/>,loop_double</SetVariable>
+                    <SetVariable name="Width">26</SetVariable>
+                    <SetVariable name="Height">26</SetVariable>
+                  </Template>
+                </Children>
+              </WidgetGroup>
+              <WidgetGroup><Size>1f,4f</Size></WidgetGroup>
+              <WidgetGroup>
+                <Layout>horizontal</Layout>
+                <Children>
+                  <Template src="skin:btn.xml">
+                    <SetVariable name="ObjectName">SmallBtn</SetVariable>
+                    <SetVariable name="TooltipId">beats_translate_earlier</SetVariable>
+                    <SetVariable name="Text">GRID ◀</SetVariable>
+                    <SetVariable name="Key"><Variable name="Group"/>,beats_translate_earlier</SetVariable>
+                    <SetVariable name="Width">76</SetVariable>
+                    <SetVariable name="Height">26</SetVariable>
+                  </Template>
+                  <WidgetGroup><Size>4f,1f</Size></WidgetGroup>
+                  <Template src="skin:btn.xml">
+                    <SetVariable name="ObjectName">SmallBtn</SetVariable>
+                    <SetVariable name="TooltipId">beats_translate_later</SetVariable>
+                    <SetVariable name="Text">▶ GRID</SetVariable>
+                    <SetVariable name="Key"><Variable name="Group"/>,beats_translate_later</SetVariable>
+                    <SetVariable name="Width">76</SetVariable>
+                    <SetVariable name="Height">26</SetVariable>
+                  </Template>
+
+                </Children>
+              </WidgetGroup>
+            </Children>
+          </WidgetGroup>
+
+        </Children>
+      </WidgetGroup>
+    </Children>
+  </WidgetGroup>
+</Template>
