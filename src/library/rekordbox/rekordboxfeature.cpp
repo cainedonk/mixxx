@@ -1519,7 +1519,7 @@ QString RekordboxFeature::formatRootViewHtml() const {
             << tr("Beatgrids")
             << tr("Hot cues")
             << tr("Memory cues")
-            << tr("Loops (only the first loop is currently usable in Mixxx)");
+            << tr("Loops (only the first loop is currently usable in Donkinnn DJ)");
 
     QString html;
     QString refreshLink = tr("Check for attached Rekordbox USB / SD devices (refresh)");

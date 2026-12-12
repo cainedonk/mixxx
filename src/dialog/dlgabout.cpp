@@ -32,7 +32,7 @@ DlgAbout::DlgAbout()
                                  palette().text().color())
                                     .name(),
                             MIXXX_TRADEMARK_URL,
-                            tr("Mixxx is a registered trademark of Mixxx e.V.")));
+                            tr("Based on Mixxx, free software licensed under the GNU GPL. Mixxx is a registered trademark of Mixxx e.V.")));
 
     QFile licenseFile(":/LICENSE");
     if (!licenseFile.open(QIODevice::ReadOnly)) {

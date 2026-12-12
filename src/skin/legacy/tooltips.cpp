@@ -778,7 +778,7 @@ void Tooltips::addStandardTooltips() {
              << tr("Red for when needle skip has been detected.");
     QStringList vcEnabled;
     vcEnabled << tr("Enable Vinyl Control")
-              << tr("When disabled, the track is controlled by Mixxx playback "
+              << tr("When disabled, the track is controlled by Donkinnn DJ playback "
                     "controls.")
               << tr("When enabled, the track responds to external vinyl "
                     "control.");
@@ -1172,7 +1172,7 @@ void Tooltips::addStandardTooltips() {
             << tr("Effect Focus Button")
             << QString("%1: %2").arg(leftClick, tr("Focuses this effect."))
             << QString("%1: %2").arg(rightClick, tr("Unfocuses this effect."))
-            << tr("Refer to the web page on the Mixxx wiki for your controller for more information.");
+            << tr("Refer to the web page on the Donkinnn DJ wiki for your controller for more information.");
 
     add("EffectSlot_parameter")
             << tr("Effect Parameter")

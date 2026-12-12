@@ -256,7 +256,7 @@ int EncoderFdkAac::initEncoder(mixxx::audio::SampleRate sampleRate, QString* pUs
             // TODO(Palakis): write installation guide on Mixxx's wiki
             // and include link in message below
             *pUserErrorMessage = QObject::tr(
-                    "<html>Mixxx cannot record or stream in AAC "
+                    "<html>Donkinnn DJ cannot record or stream in AAC "
                     "or HE-AAC without the FDK-AAC encoder. "
                     "In order to record or stream in AAC or AAC+, you need to "
                     "download <b>libfdk-aac</b> "

@@ -325,13 +325,13 @@ DlgPrefSound::DlgPrefSound(QWidget* pParent,
                "consider for using Mixxx.")
                     .arg(coloredLinkString(
                             m_pLinkColor,
-                            tr("Mixxx DJ Hardware Guide"),
+                            tr("DJ Hardware Guide"),
                             MIXXX_WIKI_HARDWARE_COMPATIBILITY_URL)));
 
     QString deckBusHintStr = deckBusHint->text();
     deckBusHintStr += " " +
             coloredLinkString(m_pLinkColor,
-                    tr("Find details in the Mixxx user manual"),
+                    tr("Find details in the Donkinnn DJ user manual"),
                     MIXXX_MANUAL_OUTPUT_AND_INPUT_DEVICES);
     deckBusHint->setText(deckBusHintStr);
 
@@ -387,7 +387,7 @@ void DlgPrefSound::slotApply() {
                         keylockDualthreadedCheckBox->isEnabled())) {
             QMessageBox::information(this,
                     tr("Information"),
-                    tr("Mixxx must be restarted before the multi-threaded "
+                    tr("Donkinnn DJ must be restarted before the multi-threaded "
                        "RubberBand setting change will take effect."));
         }
 #endif
@@ -1043,7 +1043,7 @@ void DlgPrefSound::checkLatencyCompensation() {
             latencyCompensationSpinBox->setEnabled(true);
             const QString lineBreak("<br/>");
             const QString kMicMonitorHintTrString =
-                    tr("Refer to the Mixxx User Manual for details.");
+                    tr("Refer to the Donkinnn DJ User Manual for details.");
             // TODO(Be): Make the "User Manual" text link to the manual.
             if (m_pLatencyCompensation.get() == 0.0) {
                 latencyCompensationWarningLabel->setText(kWarningIconHtmlString +

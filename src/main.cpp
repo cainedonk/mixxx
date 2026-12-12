@@ -209,7 +209,10 @@ int main(int argc, char * argv[]) {
     // organization name blank.
     //QCoreApplication::setOrganizationName("Mixxx");
 
-    QCoreApplication::setApplicationName(VersionStore::applicationName());
+    // Donkinnn DJ: keep the internal name "Mixxx" here. Windows derives the
+    // settings and library folder from it, so changing it would hide the
+    // user's existing library and settings.
+    QCoreApplication::setApplicationName(QStringLiteral("Mixxx"));
     QCoreApplication::setApplicationVersion(VersionStore::version());
 
     // Construct a list of strings based on the command line arguments

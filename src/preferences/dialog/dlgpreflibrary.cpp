@@ -425,7 +425,7 @@ void DlgPrefLibrary::slotRemoveDir() {
     removeMsgBox.setWindowTitle(tr("Confirm Directory Removal"));
 
     removeMsgBox.setText(tr(
-        "Mixxx will no longer watch this directory for new tracks. "
+        "Donkinnn DJ will no longer watch this directory for new tracks. "
         "What would you like to do with the tracks from this directory and "
         "subdirectories?"
         "<ul>"

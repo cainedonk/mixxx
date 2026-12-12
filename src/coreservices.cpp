@@ -452,7 +452,7 @@ void CoreServices::initializeSettings() {
             // folder remains unwritable. Show a clear error and exit.
             QMessageBox::critical(nullptr,
                     tr("Cannot access settings folder"),
-                    tr("Mixxx cannot access the settings folder:"
+                    tr("Donkinnn DJ cannot access the settings folder:"
                        "\n\n%1\n\n"
                        "You can either:\n\n"
                        "\u2022 Remove the --settings-path argument to use the "

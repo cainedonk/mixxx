@@ -29,7 +29,8 @@ const QByteArray kUserAgentRawHeaderKey = "User-Agent";
 constexpr Duration kMinDurationBetweenRequests = Duration::fromMillis(1000);
 
 QString userAgentRawHeaderValue() {
-    return VersionStore::applicationName() +
+    // MusicBrainz identifies clients by the upstream application name.
+    return QStringLiteral("Mixxx") +
             QStringLiteral("/") +
             VersionStore::version() +
             QStringLiteral(" ( ") +

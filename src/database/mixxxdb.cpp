@@ -91,7 +91,7 @@ bool MixxxDb::initDatabaseSchema(
                 upgradeFailed,
                 upgradeToVersionFailed + "\n" +
                         tr("Your mixxxdb.sqlite file may be corrupt.") +
-                        "\n" + tr("Try renaming it and restarting Mixxx.") +
+                        "\n" + tr("Try renaming it and restarting Donkinnn DJ.") +
                         "\n" + helpContact + "\n\n" + okToExit,
                 QMessageBox::Ok);
         return false; // abort

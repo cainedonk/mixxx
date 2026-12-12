@@ -147,7 +147,21 @@ DlgPrefInterface::DlgPrefInterface(
 
         const QList<SkinPointer> skins = m_pSkinLoader->getSkins();
         int index = 0;
+        // Donkinnn DJ: only offer our own theme. The bundled upstream skins
+        // stay installed because the Donkinnn theme reuses their files.
+        const QStringList hiddenSkins = {
+                QStringLiteral("Deere"),
+                QStringLiteral("Deere (64 Samplers)"),
+                QStringLiteral("LateNight"),
+                QStringLiteral("LateNight (64 Samplers)"),
+                QStringLiteral("Shade"),
+                QStringLiteral("Tango"),
+                QStringLiteral("Tango (64 Samplers)"),
+        };
         for (const SkinPointer& pSkin : skins) {
+            if (hiddenSkins.contains(pSkin->name())) {
+                continue;
+            }
             ComboBoxSkinconf->insertItem(index, pSkin->name());
             m_skins.insert(pSkin->name(), pSkin);
             index++;
@@ -394,7 +408,7 @@ void DlgPrefInterface::notifyRebootNecessary() {
     // make the fact that you have to restart mixxx more obvious
     QMessageBox::information(this,
             tr("Information"),
-            tr("Mixxx must be restarted before the new locale, scaling or multi-sampling "
+            tr("Donkinnn DJ must be restarted before the new locale, scaling or multi-sampling "
                "settings will take effect."));
 }
 

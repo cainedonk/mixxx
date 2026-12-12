@@ -121,7 +121,7 @@ bool Sandbox::askForAccess(mixxx::FileInfo* pFileInfo) {
 
     const QString location = pFileInfo->location();
     const QString fileName = pFileInfo->fileName();
-    const QString title = QObject::tr("Mixxx Needs Access to: %1").arg(fileName);
+    const QString title = QObject::tr("Donkinnn DJ Needs Access to: %1").arg(fileName);
     QMessageBox::information(nullptr,
             title,
             QObject::tr(
@@ -166,7 +166,7 @@ bool Sandbox::askForAccess(mixxx::FileInfo* pFileInfo) {
             qDebug() << "User selected the wrong file.";
         }
         QMessageBox::information(
-                nullptr, title, QObject::tr("You selected the wrong file. To grant Mixxx access, "
+                nullptr, title, QObject::tr("You selected the wrong file. To grant Donkinnn DJ access, "
                                             "please select the file '%1'. If you do not want to "
                                             "continue, press Cancel.")
                                         .arg(fileName));
@@ -467,11 +467,11 @@ QString Sandbox::migrateOldSettings() {
     // Sandbox::askForAccess cannot be used here because it depends on settings being
     // initialized. There is no need to store the bookmark anyway because this is a
     // one time process.
-    QString title = QObject::tr("Upgrading old Mixxx settings");
+    QString title = QObject::tr("Upgrading old Donkinnn DJ settings");
     QMessageBox::information(nullptr,
             title,
             QObject::tr(
-                    "Due to macOS sandboxing, Mixxx needs your permission "
+                    "Due to macOS sandboxing, Donkinnn DJ needs your permission "
                     "to access your music library and settings from Mixxx "
                     "versions before 2.3.0. After clicking OK, you will see a "
                     "file selection dialog. "
@@ -580,7 +580,7 @@ bool Sandbox::ensureSettingsPathAccessible(QString* pSettingsPath) {
             << "Settings path is not accessible:"
             << settingsDir.absolutePath();
 
-    QString title = QObject::tr("Mixxx needs access to the settings folder");
+    QString title = QObject::tr("Donkinnn DJ needs access to the settings folder");
     QString result = QFileDialog::getExistingDirectory(
             nullptr,
             title,

@@ -104,6 +104,16 @@ SkinPointer SkinLoader::getConfiguredSkin() const {
         configSkin = getDefaultSkinName();
     }
 
+    // Donkinnn DJ: switch to the Donkinnn theme once, also for settings that
+    // were saved while an upstream skin was the default.
+    const ConfigKey donkinnnSkinMigrated(QStringLiteral("[Donkinnn]"),
+            QStringLiteral("SkinMigrated"));
+    if (!m_pConfig->getValue<bool>(donkinnnSkinMigrated, false)) {
+        configSkin = getDefaultSkinName();
+        m_pConfig->setValue(ConfigKey("[Config]", "ResizableSkin"), configSkin);
+        m_pConfig->setValue(donkinnnSkinMigrated, true);
+    }
+
     // Try to load the desired skin
     DEBUG_ASSERT(!configSkin.isEmpty());
     SkinPointer pSkin = getSkin(configSkin);
@@ -125,7 +135,7 @@ SkinPointer SkinLoader::getConfiguredSkin() const {
 }
 
 QString SkinLoader::getDefaultSkinName() const {
-    return "LateNight";
+    return "Donkinnn";
 }
 
 QWidget* SkinLoader::loadConfiguredSkin(QWidget* pParent,
