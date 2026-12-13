@@ -395,16 +395,26 @@ mixxx::BeatsPointer AnalyzerBeats::fixOffbeatPhase(mixxx::BeatsPointer pBeats) c
     // halfway between two grid beats the grid is on the off-beat.
     bool shiftHalfBeat = false;
     bool decided = false;
+    double musicStartFrame = -1.0;
     if (!m_fullEnvelope.empty()) {
         const float peak = *std::max_element(m_fullEnvelope.begin(), m_fullEnvelope.end());
         if (peak > 0.f) {
-            const auto firstSound = std::find_if(m_fullEnvelope.begin(),
-                    m_fullEnvelope.end(),
-                    [peak](float v) { return v > 0.15f * peak; });
+            // The first moment the track is clearly not silent any more
+            // (a quiet intro counts), held for a few hops so a click does
+            // not count.
+            const float threshold = 0.03f * peak;
+            auto firstSound = m_fullEnvelope.end();
+            for (auto it = m_fullEnvelope.begin(); it + 4 < m_fullEnvelope.end(); ++it) {
+                if (std::all_of(it, it + 4, [threshold](float v) { return v > threshold; })) {
+                    firstSound = it;
+                    break;
+                }
+            }
             if (firstSound != m_fullEnvelope.end()) {
                 const double startFrame =
                         static_cast<double>(firstSound - m_fullEnvelope.begin()) *
                         kKickHopFrames;
+                musicStartFrame = startFrame;
                 const double firstBeat = pBeats->firstBeat().value();
                 double phase = std::fmod(startFrame - firstBeat, beatLength) / beatLength;
                 if (phase < 0) {
@@ -435,7 +445,31 @@ mixxx::BeatsPointer AnalyzerBeats::fixOffbeatPhase(mixxx::BeatsPointer pBeats) c
         const auto shifted = pBeats->tryTranslate(canMoveBack ? -halfBeat : halfBeat);
         if (shifted && *shifted) {
             qInfo() << "AnalyzerBeats: grid was on the off-beat, moved by half a beat";
-            return *shifted;
+            pBeats = *shifted;
+        }
+    }
+
+    // Number the bars from where the music starts: put the grid's first
+    // marker (bar 1) on the beat nearest to the start of the music. When
+    // the grid had to be moved by half a beat because of where the music
+    // starts, put bar 1 exactly on the first sound.
+    if (musicStartFrame >= 0 && pBeats->hasConstantTempo()) {
+        const double firstBeat = pBeats->firstBeat().value();
+        const double beatsFromFirst = std::round((musicStartFrame - firstBeat) / beatLength);
+        double anchor = firstBeat + beatsFromFirst * beatLength;
+        if (shiftHalfBeat && decided) {
+            anchor = musicStartFrame;
+        }
+        anchor = std::max(anchor, 0.0);
+        const mixxx::Bpm bpm = pBeats->getBpmInRange(mixxx::audio::kStartFramePos, endFrame);
+        if (bpm.isValid()) {
+            auto pAnchored = mixxx::Beats::fromConstTempo(pBeats->getSampleRate(),
+                    mixxx::audio::FramePos(anchor),
+                    bpm,
+                    pBeats->getSubVersion());
+            if (pAnchored) {
+                pBeats = pAnchored;
+            }
         }
     }
     return pBeats;
@@ -485,7 +519,7 @@ QHash<QString, QString> AnalyzerBeats::getExtraVersionInfo(
     QHash<QString, QString> extraVersionInfo;
     extraVersionInfo["vamp_plugin_id"] = pluginId;
     // Donkinnn DJ grid version: 3 = BPM range 110-220, off-beat fix, beat 1 at the start of the music.
-    extraVersionInfo["donkinnn_grid"] = "3";
+    extraVersionInfo["donkinnn_grid"] = "4";
     if (bPreferencesFastAnalysis) {
         extraVersionInfo["fast_analysis"] = "1";
     }
