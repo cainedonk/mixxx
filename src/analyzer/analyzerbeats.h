@@ -69,6 +69,9 @@ class AnalyzerBeats : public Analyzer {
     Biquad m_kickHighPass;
     Biquad m_kickLowPass;
     double m_kickEnergy = 0;
+    double m_fullEnergy = 0;
     SINT m_kickFrames = 0;
     std::vector<float> m_kickEnvelope;
+    // Energy envelope of the whole signal, used to find where the music starts.
+    std::vector<float> m_fullEnvelope;
 };

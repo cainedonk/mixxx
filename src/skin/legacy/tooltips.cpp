@@ -463,8 +463,15 @@ void Tooltips::addStandardTooltips() {
             << QString("%1: %2").arg(leftClick, beatsTranslateLaterDescription)
             << QString("%1: %2").arg(rightClick, moveHalfBeat);
 
+    add("beats_translate_half")
+            << tr("Move Beatgrid Half a Beat")
+            << tr("Moves the beat lines halfway between beats. Use it when the "
+                  "lines sit on the off-beat bass instead of the kick drum.");
+
     add("beats_translate_curpos")
-            << tr("Adjust Beatgrid")
+            << tr("Set Beat Here")
+            << tr("Pause on a kick drum (use the jog wheel to land exactly on it), "
+                  "then press to move the beat lines so a beat sits right here.")
             << QString("%1: %2").arg(leftClick, tr("Adjust beatgrid so the closest beat is aligned with the current play position."))
             << QString("%1: %2").arg(rightClick, tr("Adjust beatgrid to match another playing deck."));
 

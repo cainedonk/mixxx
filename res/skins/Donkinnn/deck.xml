@@ -259,21 +259,38 @@
                   <Template src="skin:btn.xml">
                     <SetVariable name="ObjectName">SmallBtn</SetVariable>
                     <SetVariable name="TooltipId">beats_translate_earlier</SetVariable>
-                    <SetVariable name="Text">GRID ◀</SetVariable>
+                    <SetVariable name="Text">◀ GRID</SetVariable>
                     <SetVariable name="Key"><Variable name="Group"/>,beats_translate_earlier</SetVariable>
-                    <SetVariable name="Width">76</SetVariable>
+                    <SetVariable name="Width">44</SetVariable>
                     <SetVariable name="Height">26</SetVariable>
                   </Template>
-                  <WidgetGroup><Size>4f,1f</Size></WidgetGroup>
+                  <WidgetGroup><Size>3f,1f</Size></WidgetGroup>
+                  <Template src="skin:btn.xml">
+                    <SetVariable name="ObjectName">SmallBtn</SetVariable>
+                    <SetVariable name="TooltipId">beats_translate_curpos</SetVariable>
+                    <SetVariable name="Text">SET BEAT</SetVariable>
+                    <SetVariable name="Key"><Variable name="Group"/>,beats_translate_curpos</SetVariable>
+                    <SetVariable name="Width">56</SetVariable>
+                    <SetVariable name="Height">26</SetVariable>
+                  </Template>
+                  <WidgetGroup><Size>3f,1f</Size></WidgetGroup>
                   <Template src="skin:btn.xml">
                     <SetVariable name="ObjectName">SmallBtn</SetVariable>
                     <SetVariable name="TooltipId">beats_translate_later</SetVariable>
-                    <SetVariable name="Text">▶ GRID</SetVariable>
+                    <SetVariable name="Text">GRID ▶</SetVariable>
                     <SetVariable name="Key"><Variable name="Group"/>,beats_translate_later</SetVariable>
-                    <SetVariable name="Width">76</SetVariable>
+                    <SetVariable name="Width">44</SetVariable>
                     <SetVariable name="Height">26</SetVariable>
                   </Template>
-
+                  <WidgetGroup><Size>3f,1f</Size></WidgetGroup>
+                  <Template src="skin:btn.xml">
+                    <SetVariable name="ObjectName">SmallBtn</SetVariable>
+                    <SetVariable name="TooltipId">beats_translate_half</SetVariable>
+                    <SetVariable name="Text">½ BEAT</SetVariable>
+                    <SetVariable name="Key"><Variable name="Group"/>,beats_translate_half</SetVariable>
+                    <SetVariable name="Width">44</SetVariable>
+                    <SetVariable name="Height">26</SetVariable>
+                  </Template>
                 </Children>
               </WidgetGroup>
             </Children>

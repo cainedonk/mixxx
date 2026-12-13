@@ -322,8 +322,10 @@ void AnalyzerBeats::resetKickDetector() {
     designBiquad(&m_kickLowPass.b0, &m_kickLowPass.b1, &m_kickLowPass.b2,
             &m_kickLowPass.a1, &m_kickLowPass.a2, false, 300.0, sampleRate);
     m_kickEnergy = 0;
+    m_fullEnergy = 0;
     m_kickFrames = 0;
     m_kickEnvelope.clear();
+    m_fullEnvelope.clear();
 }
 
 void AnalyzerBeats::processKickBand(const CSAMPLE* pStereo, SINT numFrames) {
@@ -331,10 +333,14 @@ void AnalyzerBeats::processKickBand(const CSAMPLE* pStereo, SINT numFrames) {
         const double mono = 0.5 * (pStereo[2 * i] + pStereo[2 * i + 1]);
         const double band = m_kickLowPass.process(m_kickHighPass.process(mono));
         m_kickEnergy += band * band;
+        m_fullEnergy += mono * mono;
         if (++m_kickFrames == kKickHopFrames) {
             m_kickEnvelope.push_back(static_cast<float>(
                     std::sqrt(m_kickEnergy / kKickHopFrames)));
+            m_fullEnvelope.push_back(static_cast<float>(
+                    std::sqrt(m_fullEnergy / kKickHopFrames)));
             m_kickEnergy = 0;
+            m_fullEnergy = 0;
             m_kickFrames = 0;
         }
     }
@@ -383,8 +389,45 @@ mixxx::BeatsPointer AnalyzerBeats::fixOffbeatPhase(mixxx::BeatsPointer pBeats) c
     if (beatLength <= 0 || onBeat <= 0) {
         return pBeats;
     }
+
+    // First check: where does the music start? Tracks made for DJing (and
+    // most exports from a DAW) start on beat 1, so if the first sound lands
+    // halfway between two grid beats the grid is on the off-beat.
+    bool shiftHalfBeat = false;
+    bool decided = false;
+    if (!m_fullEnvelope.empty()) {
+        const float peak = *std::max_element(m_fullEnvelope.begin(), m_fullEnvelope.end());
+        if (peak > 0.f) {
+            const auto firstSound = std::find_if(m_fullEnvelope.begin(),
+                    m_fullEnvelope.end(),
+                    [peak](float v) { return v > 0.15f * peak; });
+            if (firstSound != m_fullEnvelope.end()) {
+                const double startFrame =
+                        static_cast<double>(firstSound - m_fullEnvelope.begin()) *
+                        kKickHopFrames;
+                const double firstBeat = pBeats->firstBeat().value();
+                double phase = std::fmod(startFrame - firstBeat, beatLength) / beatLength;
+                if (phase < 0) {
+                    phase += 1.0;
+                }
+                qInfo() << "AnalyzerBeats: music starts at beat phase" << phase;
+                if (phase > 0.3 && phase < 0.7) {
+                    shiftHalfBeat = true;
+                    decided = true;
+                } else if (phase < 0.15 || phase > 0.85) {
+                    decided = true;
+                }
+            }
+        }
+    }
+
+    // Second check, when the start is not clear: are the kicks on the grid
+    // or halfway between?
     qInfo() << "AnalyzerBeats: kick band on grid" << onBeat << "half a beat later" << offBeat;
-    if (offBeat > 1.5 * onBeat) {
+    if (!decided) {
+        shiftHalfBeat = offBeat > 1.5 * onBeat;
+    }
+    if (shiftHalfBeat) {
         // Move back by half a beat when that keeps the first beat inside the
         // track, so bar 1 stays at the start of the track.
         const double halfBeat = beatLength / 2.0;
@@ -441,8 +484,8 @@ QHash<QString, QString> AnalyzerBeats::getExtraVersionInfo(
         const QString& pluginId, bool bPreferencesFastAnalysis) {
     QHash<QString, QString> extraVersionInfo;
     extraVersionInfo["vamp_plugin_id"] = pluginId;
-    // Donkinnn DJ grid version: 2 = BPM range 110-220 and off-beat fix.
-    extraVersionInfo["donkinnn_grid"] = "2";
+    // Donkinnn DJ grid version: 3 = BPM range 110-220, off-beat fix, beat 1 at the start of the music.
+    extraVersionInfo["donkinnn_grid"] = "3";
     if (bPreferencesFastAnalysis) {
         extraVersionInfo["fast_analysis"] = "1";
     }

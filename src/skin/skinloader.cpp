@@ -141,11 +141,11 @@ SkinPointer SkinLoader::getConfiguredSkin() const {
     // (only tracks whose BPM is not locked).
     const ConfigKey donkinnnGridVersion(QStringLiteral("[Donkinnn]"),
             QStringLiteral("GridVersion"));
-    if (m_pConfig->getValue<int>(donkinnnGridVersion, 0) < 2) {
+    if (m_pConfig->getValue<int>(donkinnnGridVersion, 0) < 3) {
         m_pConfig->setValue(ConfigKey(QStringLiteral("[BPM]"),
                                     QStringLiteral("ReanalyzeWhenSettingsChange")),
                 1);
-        m_pConfig->setValue(donkinnnGridVersion, 2);
+        m_pConfig->setValue(donkinnnGridVersion, 3);
     }
 
     // Try to load the desired skin
