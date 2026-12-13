@@ -258,7 +258,8 @@ QStringList nameTokens(const QString& text) {
             current.clear();
         }
     };
-    for (const QChar c : text.toLower()) {
+    const QString lower = text.toLower();
+    for (const QChar c : lower) {
         if (!c.isLetterOrNumber()) {
             flush();
             continue;
@@ -320,7 +321,8 @@ QString ControllerManager::findMatchingMapping(
         deviceName = extraPort.captured(1);
     }
     QStringList deviceTokens;
-    for (const QString& token : nameTokens(deviceName)) {
+    const QStringList allDeviceTokens = nameTokens(deviceName);
+    for (const QString& token : allDeviceTokens) {
         if (!isNoiseToken(token)) {
             deviceTokens.append(token);
         }
