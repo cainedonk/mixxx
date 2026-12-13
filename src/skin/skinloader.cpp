@@ -137,6 +137,17 @@ SkinPointer SkinLoader::getConfiguredSkin() const {
         m_pConfig->setValue(donkinnnLayoutVersion, 2);
     }
 
+    // Donkinnn DJ: make sure grids from before the off-beat fix get redone
+    // (only tracks whose BPM is not locked).
+    const ConfigKey donkinnnGridVersion(QStringLiteral("[Donkinnn]"),
+            QStringLiteral("GridVersion"));
+    if (m_pConfig->getValue<int>(donkinnnGridVersion, 0) < 2) {
+        m_pConfig->setValue(ConfigKey(QStringLiteral("[BPM]"),
+                                    QStringLiteral("ReanalyzeWhenSettingsChange")),
+                1);
+        m_pConfig->setValue(donkinnnGridVersion, 2);
+    }
+
     // Try to load the desired skin
     DEBUG_ASSERT(!configSkin.isEmpty());
     SkinPointer pSkin = getSkin(configSkin);

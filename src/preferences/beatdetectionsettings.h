@@ -37,8 +37,11 @@ class BeatDetectionSettings {
     DEFINE_PREFERENCE_HELPERS(FixedTempoAssumption, bool,
                               BPM_CONFIG_KEY, BPM_FIXED_TEMPO_ASSUMPTION, true);
 
+    // Donkinnn DJ: on by default, so grids made by an older analyzer version
+    // (e.g. before the off-beat fix) are redone the next time a track is
+    // loaded or analysed. Grids with a locked BPM are never touched.
     DEFINE_PREFERENCE_HELPERS(ReanalyzeWhenSettingsChange, bool,
-                              BPM_CONFIG_KEY, BPM_REANALYZE_WHEN_SETTINGS_CHANGE, false);
+                              BPM_CONFIG_KEY, BPM_REANALYZE_WHEN_SETTINGS_CHANGE, true);
 
     DEFINE_PREFERENCE_HELPERS(StemStrategy,
             StemStrategy,

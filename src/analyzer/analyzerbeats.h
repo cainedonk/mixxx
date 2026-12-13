@@ -3,6 +3,7 @@
 #include <QHash>
 #include <QList>
 #include <memory>
+#include <vector>
 
 #include "analyzer/analyzer.h"
 #include "analyzer/plugins/analyzerplugin.h"
@@ -31,6 +32,9 @@ class AnalyzerBeats : public Analyzer {
     bool shouldAnalyze(TrackPointer pTrack) const;
     static mixxx::BeatsPointer foldIntoBpmRange(
             mixxx::BeatsPointer pBeats, double durationSeconds);
+    mixxx::BeatsPointer fixOffbeatPhase(mixxx::BeatsPointer pBeats) const;
+    void resetKickDetector();
+    void processKickBand(const CSAMPLE* pStereo, SINT numFrames);
 
     static QHash<QString, QString> getExtraVersionInfo(
             const QString& pluginId, bool bPreferencesFastAnalysis);
@@ -48,4 +52,23 @@ class AnalyzerBeats : public Analyzer {
     mixxx::audio::ChannelCount m_channelCount;
     SINT m_maxFramesToProcess;
     SINT m_currentFrame;
+
+    // Donkinnn DJ: energy envelope of the kick drum band (100-300 Hz), used to
+    // check that the beat grid sits on the kicks and not on the off-beat bass.
+    struct Biquad {
+        double b0 = 0, b1 = 0, b2 = 0, a1 = 0, a2 = 0;
+        double z1 = 0, z2 = 0;
+        double process(double x) {
+            const double y = b0 * x + z1;
+            z1 = b1 * x - a1 * y + z2;
+            z2 = b2 * x - a2 * y;
+            return y;
+        }
+    };
+    static constexpr SINT kKickHopFrames = 256;
+    Biquad m_kickHighPass;
+    Biquad m_kickLowPass;
+    double m_kickEnergy = 0;
+    SINT m_kickFrames = 0;
+    std::vector<float> m_kickEnvelope;
 };

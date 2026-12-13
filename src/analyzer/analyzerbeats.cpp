@@ -1,5 +1,8 @@
 #include "analyzer/analyzerbeats.h"
 
+#include <algorithm>
+#include <cmath>
+
 #include <QHash>
 #include <QString>
 #include <QVector>
@@ -97,6 +100,7 @@ bool AnalyzerBeats::initialize(const AnalyzerTrack& track,
         m_maxFramesToProcess = frameLength;
     }
     m_currentFrame = 0;
+    resetKickDetector();
 
     // if we can load a stored track don't reanalyze it
     bool bShouldAnalyze = shouldAnalyze(track.getTrack());
@@ -236,6 +240,7 @@ bool AnalyzerBeats::processSamples(const CSAMPLE* pIn, SINT count) {
         return true; // silently ignore all remaining samples
     }
 
+    processKickBand(pBeatInput, numFrames);
     bool ret = m_pPlugin->processSamples(pBeatInput, count);
     if (pDrumChannel) {
         SampleUtil::free(pDrumChannel);
@@ -282,7 +287,115 @@ void AnalyzerBeats::storeResults(TrackPointer pTrack) {
     }
 
     pBeats = foldIntoBpmRange(pBeats, pTrack->getDuration());
+    pBeats = fixOffbeatPhase(pBeats);
     pTrack->trySetBeats(pBeats);
+}
+
+namespace {
+// RBJ cookbook 2nd-order filter coefficients.
+void designBiquad(double* b0, double* b1, double* b2, double* a1, double* a2,
+        bool highPass, double frequency, double sampleRate) {
+    constexpr double kPi = 3.14159265358979323846;
+    const double w0 = 2.0 * kPi * frequency / sampleRate;
+    const double cosw0 = std::cos(w0);
+    const double alpha = std::sin(w0) / (2.0 * 0.7071);
+    const double a0 = 1.0 + alpha;
+    if (highPass) {
+        *b0 = (1.0 + cosw0) / 2.0 / a0;
+        *b1 = -(1.0 + cosw0) / a0;
+    } else {
+        *b0 = (1.0 - cosw0) / 2.0 / a0;
+        *b1 = (1.0 - cosw0) / a0;
+    }
+    *b2 = *b0;
+    *a1 = -2.0 * cosw0 / a0;
+    *a2 = (1.0 - alpha) / a0;
+}
+} // namespace
+
+void AnalyzerBeats::resetKickDetector() {
+    m_kickHighPass = Biquad{};
+    m_kickLowPass = Biquad{};
+    const double sampleRate = m_sampleRate.isValid() ? m_sampleRate.value() : 44100.0;
+    designBiquad(&m_kickHighPass.b0, &m_kickHighPass.b1, &m_kickHighPass.b2,
+            &m_kickHighPass.a1, &m_kickHighPass.a2, true, 100.0, sampleRate);
+    designBiquad(&m_kickLowPass.b0, &m_kickLowPass.b1, &m_kickLowPass.b2,
+            &m_kickLowPass.a1, &m_kickLowPass.a2, false, 300.0, sampleRate);
+    m_kickEnergy = 0;
+    m_kickFrames = 0;
+    m_kickEnvelope.clear();
+}
+
+void AnalyzerBeats::processKickBand(const CSAMPLE* pStereo, SINT numFrames) {
+    for (SINT i = 0; i < numFrames; ++i) {
+        const double mono = 0.5 * (pStereo[2 * i] + pStereo[2 * i + 1]);
+        const double band = m_kickLowPass.process(m_kickHighPass.process(mono));
+        m_kickEnergy += band * band;
+        if (++m_kickFrames == kKickHopFrames) {
+            m_kickEnvelope.push_back(static_cast<float>(
+                    std::sqrt(m_kickEnergy / kKickHopFrames)));
+            m_kickEnergy = 0;
+            m_kickFrames = 0;
+        }
+    }
+}
+
+// Hardbass, bounce and similar styles have a loud bass on every off-beat.
+// The beat tracker sometimes locks onto that bass instead of the kick, which
+// puts the grid half a beat out, and SYNC then lines up one track's kicks
+// with the other track's bass. Compare how strongly the kick band starts
+// on the grid's beats and halfway between them, and move the grid by half a
+// beat if the in-between positions are clearly the kicks.
+mixxx::BeatsPointer AnalyzerBeats::fixOffbeatPhase(mixxx::BeatsPointer pBeats) const {
+    if (!pBeats || m_kickEnvelope.size() < 200) {
+        return pBeats;
+    }
+    const auto& env = m_kickEnvelope;
+    const auto envSize = static_cast<SINT>(env.size());
+    auto onsetAround = [&](double frame) {
+        const SINT center = static_cast<SINT>(frame / kKickHopFrames);
+        float best = 0.f;
+        for (SINT i = std::max<SINT>(1, center - 2); i <= std::min(envSize - 1, center + 2); ++i) {
+            best = std::max(best, env[i] - env[i - 1]);
+        }
+        return std::max(best, 0.f);
+    };
+
+    double onBeat = 0;
+    double offBeat = 0;
+    double beatLength = 0;
+    const auto endFrame = mixxx::audio::FramePos(
+            static_cast<double>(envSize) * kKickHopFrames);
+    auto it = pBeats->iteratorFrom(mixxx::audio::kStartFramePos);
+    if (it == pBeats->cend()) {
+        return pBeats;
+    }
+    auto previous = *it;
+    ++it;
+    for (; it != pBeats->cend() && *it < endFrame; ++it) {
+        const auto current = *it;
+        const double length = current - previous;
+        onBeat += onsetAround(previous.value());
+        offBeat += onsetAround(previous.value() + length / 2.0);
+        beatLength = length;
+        previous = current;
+    }
+    if (beatLength <= 0 || onBeat <= 0) {
+        return pBeats;
+    }
+    qInfo() << "AnalyzerBeats: kick band on grid" << onBeat << "half a beat later" << offBeat;
+    if (offBeat > 1.5 * onBeat) {
+        // Move back by half a beat when that keeps the first beat inside the
+        // track, so bar 1 stays at the start of the track.
+        const double halfBeat = beatLength / 2.0;
+        const bool canMoveBack = pBeats->firstBeat().value() - halfBeat >= 0;
+        const auto shifted = pBeats->tryTranslate(canMoveBack ? -halfBeat : halfBeat);
+        if (shifted && *shifted) {
+            qInfo() << "AnalyzerBeats: grid was on the off-beat, moved by half a beat";
+            return *shifted;
+        }
+    }
+    return pBeats;
 }
 
 // Keep detected tempos inside a fixed range so fast tracks (hardbass,
@@ -328,6 +441,8 @@ QHash<QString, QString> AnalyzerBeats::getExtraVersionInfo(
         const QString& pluginId, bool bPreferencesFastAnalysis) {
     QHash<QString, QString> extraVersionInfo;
     extraVersionInfo["vamp_plugin_id"] = pluginId;
+    // Donkinnn DJ grid version: 2 = BPM range 110-220 and off-beat fix.
+    extraVersionInfo["donkinnn_grid"] = "2";
     if (bPreferencesFastAnalysis) {
         extraVersionInfo["fast_analysis"] = "1";
     }
