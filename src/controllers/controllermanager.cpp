@@ -1,6 +1,10 @@
 #include "controllers/controllermanager.h"
 
+#include <QFileInfo>
+#include <QRegularExpression>
 #include <QSet>
+#include <limits>
+#include <memory>
 #include <QThread>
 
 #include "controllers/controller.h"
@@ -241,12 +245,133 @@ QString ControllerManager::getConfiguredMappingFileForDevice(const QString& name
     return m_pConfig->getValueString(ConfigKey(kSettingsGroup, sanitizeDeviceName(name)));
 }
 
+namespace {
+
+// Split a device or mapping name into lower-case words, also splitting
+// letters from digits: "DDJ-400" -> ddj 400, "Inpulse 200 Mk2" -> inpulse 200 mk 2.
+QStringList nameTokens(const QString& text) {
+    QStringList tokens;
+    QString current;
+    auto flush = [&]() {
+        if (!current.isEmpty()) {
+            tokens.append(current);
+            current.clear();
+        }
+    };
+    for (const QChar c : text.toLower()) {
+        if (!c.isLetterOrNumber()) {
+            flush();
+            continue;
+        }
+        if (!current.isEmpty() && current.back().isDigit() != c.isDigit()) {
+            flush();
+        }
+        current.append(c);
+    }
+    flush();
+    return tokens;
+}
+
+// Words in MIDI port names that say nothing about the model.
+bool isNoiseToken(const QString& token) {
+    static const QSet<QString> kNoise = {
+            QStringLiteral("midi"),
+            QStringLiteral("in"),
+            QStringLiteral("out"),
+            QStringLiteral("input"),
+            QStringLiteral("output"),
+            QStringLiteral("port"),
+            QStringLiteral("usb"),
+            QStringLiteral("audio"),
+            QStringLiteral("device"),
+            QStringLiteral("controller"),
+            QStringLiteral("dj"),
+            QStringLiteral("hid"),
+    };
+    return kNoise.contains(token);
+}
+
+} // namespace
+
+// static
+QString ControllerManager::findMatchingMapping(
+        Controller* pController, const QList<MappingInfo>& mappings) {
+    // HID and USB bulk devices: their mappings list the exact USB IDs.
+    for (const MappingInfo& mapping : mappings) {
+        if (mapping.isValid() && pController->matchMapping(mapping)) {
+            return QFileInfo(mapping.getPath()).fileName();
+        }
+    }
+
+    // MIDI devices: match the device name against the mapping names. Every
+    // meaningful word of the device name (e.g. "ddj", "400") must appear in
+    // the mapping name; the mapping with the fewest extra words wins, so
+    // "DDJ-400" picks "Pioneer DDJ-400" and not "Pioneer DDJ-4000".
+    QString deviceName = pController->getName();
+    // Windows prefixes duplicate devices with "2- ", "3- " ...
+    static const QRegularExpression kIndexPrefix(QStringLiteral("^\\d+-\\s*"));
+    deviceName.remove(kIndexPrefix);
+    // ... and names extra ports like "MIDIIN2 (DDJ-FLX4)".
+    static const QRegularExpression kExtraPort(
+            QStringLiteral("^MIDI(?:IN|OUT)\\d*\\s*\\((.+)\\)$"),
+            QRegularExpression::CaseInsensitiveOption);
+    const auto extraPort = kExtraPort.match(deviceName);
+    if (extraPort.hasMatch()) {
+        deviceName = extraPort.captured(1);
+    }
+    QStringList deviceTokens;
+    for (const QString& token : nameTokens(deviceName)) {
+        if (!isNoiseToken(token)) {
+            deviceTokens.append(token);
+        }
+    }
+    if (deviceTokens.isEmpty()) {
+        return QString();
+    }
+
+    QString best;
+    int bestExtra = std::numeric_limits<int>::max();
+    for (const MappingInfo& mapping : mappings) {
+        if (!mapping.isValid()) {
+            continue;
+        }
+        const QStringList mappingTokens = nameTokens(mapping.getName());
+        const QSet<QString> mappingSet(mappingTokens.begin(), mappingTokens.end());
+        bool allFound = true;
+        for (const QString& token : std::as_const(deviceTokens)) {
+            if (!mappingSet.contains(token)) {
+                allFound = false;
+                break;
+            }
+        }
+        if (!allFound) {
+            continue;
+        }
+        int extra = 0;
+        for (const QString& token : mappingTokens) {
+            if (!isNoiseToken(token) && !deviceTokens.contains(token)) {
+                ++extra;
+            }
+        }
+        // Prefer our own Donkinnn mappings when they fit as well.
+        if (mapping.getName().contains(QStringLiteral("Donkinnn"))) {
+            extra -= 2;
+        }
+        if (extra < bestExtra) {
+            bestExtra = extra;
+            best = QFileInfo(mapping.getPath()).fileName();
+        }
+    }
+    return best;
+}
+
 void ControllerManager::slotSetUpDevices() {
     qDebug() << "ControllerManager: Setting up devices";
 
     updateControllerList();
     const QList<Controller*> deviceList = getControllerList(false, true);
     QStringList mappingPaths(getMappingPaths(m_pConfig));
+    std::unique_ptr<MappingInfoEnumerator> pAutoMatchEnumerator;
 
     for (Controller* pController : deviceList) {
         QString name = pController->getName();
@@ -266,6 +391,32 @@ void ControllerManager::slotSetUpDevices() {
             m_pConfig->setValue(ConfigKey("[Controller]", deviceName), 1);
             m_pConfig->setValue(ConfigKey(kSettingsGroup, deviceName),
                     QStringLiteral("Hercules_DJControl_Inpulse_200_MK2.midi.xml"));
+        }
+
+        // Donkinnn DJ: like Serato, set up any other controller automatically
+        // the first time it is plugged in, with the built-in mapping made
+        // for it. Only done once per device, so a choice made later in
+        // Preferences (including "No Mapping") is kept.
+        const ConfigKey autoMappedKey(QStringLiteral("[DonkinnnAutoMapped]"), deviceName);
+        if (getConfiguredMappingFileForDevice(deviceName).isEmpty() &&
+                !m_pConfig->getValue<bool>(autoMappedKey, false)) {
+            m_pConfig->setValue(autoMappedKey, true);
+            if (!pAutoMatchEnumerator) {
+                pAutoMatchEnumerator = std::make_unique<MappingInfoEnumerator>(
+                        QStringList{userMappingsPath(m_pConfig),
+                                resourceMappingsPath(m_pConfig)});
+            }
+            const QString matched = findMatchingMapping(pController,
+                    pAutoMatchEnumerator->getMappingsByExtension(
+                            pController->mappingExtension()));
+            if (!matched.isEmpty()) {
+                qInfo() << "Donkinnn DJ: automatically using mapping" << matched
+                        << "for" << name;
+                m_pConfig->setValue(ConfigKey("[Controller]", deviceName), 1);
+                m_pConfig->setValue(ConfigKey(kSettingsGroup, deviceName), matched);
+            } else {
+                qInfo() << "Donkinnn DJ: no built-in mapping found for" << name;
+            }
         }
 
         // Check if device is enabled

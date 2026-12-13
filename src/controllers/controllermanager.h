@@ -13,6 +13,7 @@
 class Controller;
 class ControllerLearningEventFilter;
 class MappingInfoEnumerator;
+class MappingInfo;
 class LegacyControllerMapping;
 class ControllerEnumerator;
 
@@ -69,6 +70,10 @@ class ControllerManager : public QObject {
     void slotPollDevices();
 
   private:
+    // Donkinnn DJ: pick the built-in mapping for a newly plugged-in device.
+    static QString findMatchingMapping(
+            Controller* pController, const QList<MappingInfo>& mappings);
+
     void updateControllerList();
     void startPolling();
     void stopPolling();
