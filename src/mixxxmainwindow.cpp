@@ -201,10 +201,19 @@ void MixxxMainWindow::initialize() {
 
     UserSettingsPointer pConfig = m_pCoreServices->getSettings();
 
-    // Set the visibility of tooltips, default "1" = ON
+    // Donkinnn DJ: tooltips are off by default, like Serato. Switch them off
+    // once for existing settings too; they can be turned back on in
+    // Preferences > Interface.
+    const ConfigKey donkinnnTooltipsOff(QStringLiteral("[Donkinnn]"),
+            QStringLiteral("TooltipsDefaultOff"));
+    if (!pConfig->getValue<bool>(donkinnnTooltipsOff, false)) {
+        pConfig->setValue(ConfigKey("[Controls]", "Tooltips"),
+                mixxx::preferences::Tooltips::Off);
+        pConfig->setValue(donkinnnTooltipsOff, true);
+    }
     m_toolTipsCfg = pConfig->getValue(
             ConfigKey("[Controls]", "Tooltips"),
-            mixxx::preferences::Tooltips::On);
+            mixxx::preferences::Tooltips::Off);
 #ifdef MIXXX_USE_QOPENGL
     ToolTipQOpenGL::singleton().setActive(
             m_toolTipsCfg == mixxx::preferences::Tooltips::On);
