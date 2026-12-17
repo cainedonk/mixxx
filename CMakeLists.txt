@@ -5487,6 +5487,16 @@ if(WIN32)
   set(CPACK_PACKAGE_VENDOR "Donkinnn")
   set(CPACK_PACKAGE_INSTALL_DIRECTORY "Donkinnn DJ")
   set(CPACK_PACKAGE_EXECUTABLES "mixxx;Donkinnn DJ")
+  # Give every installer built on GitHub its own, higher version number.
+  # Installing a new build over one with the same version number confuses
+  # Windows Installer, which can then leave the program without its desktop
+  # and Start menu shortcuts.
+  if(DEFINED ENV{GITHUB_RUN_NUMBER})
+    set(
+      CPACK_PACKAGE_VERSION
+      "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.$ENV{GITHUB_RUN_NUMBER}"
+    )
+  endif()
 endif()
 
 include(CPack)

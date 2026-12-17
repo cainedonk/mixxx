@@ -1,6 +1,7 @@
 #include "engine/enginemixer.h"
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 
 #include "audio/types.h"
@@ -600,6 +601,7 @@ void EngineMixer::process(const std::size_t bufferSize) {
             CSAMPLE_GAIN mainGain = static_cast<CSAMPLE_GAIN>(m_pMainGain->get());
             SampleUtil::applyRampingGain(m_main.data(), m_mainGainOld, mainGain, bufferSize);
             m_mainGainOld = mainGain;
+            m_mainLimiter.process(m_main.data(), bufferSize, m_sampleRate.toDouble());
 
             // Record/broadcast signal is the same as the main output
             if (sidechainMixRequired()) {
@@ -650,6 +652,7 @@ void EngineMixer::process(const std::size_t bufferSize) {
                     mainGain,
                     bufferSize);
             m_mainGainOld = mainGain;
+            m_mainLimiter.process(m_main.data(), bufferSize, m_sampleRate.toDouble());
 
             // Record/broadcast signal is the same as the main output
             if (sidechainMixRequired()) {
@@ -698,6 +701,7 @@ void EngineMixer::process(const std::size_t bufferSize) {
                     mainGain,
                     bufferSize);
             m_mainGainOld = mainGain;
+            m_mainLimiter.process(m_main.data(), bufferSize, m_sampleRate.toDouble());
             if (sidechainMixRequired()) {
                 m_sidechainMix.copy(m_main, bufferSize);
 
@@ -1085,4 +1089,33 @@ void EngineMixer::registerNonEngineChannelSoundIO(gsl::not_null<SoundManager*> p
 
 bool EngineMixer::sidechainMixRequired() const {
     return m_pEngineSideChain && !m_bExternalRecordBroadcastInputConnected;
+}
+
+void EngineMixer::MainLimiter::process(
+        CSAMPLE* pBuffer, std::size_t numSamples, double sampleRate) {
+    // Start reducing the level 1 dB below full scale so there is a little
+    // room left for the sound card and for inter-sample peaks.
+    constexpr CSAMPLE kThreshold = 0.891f; // -1 dBFS
+    constexpr CSAMPLE kCeiling = 0.966f;   // -0.3 dBFS
+    constexpr double kReleaseSeconds = 0.15;
+    if (sampleRate <= 0) {
+        sampleRate = 44100.0;
+    }
+    const auto release = static_cast<CSAMPLE>(std::exp(-1.0 / (kReleaseSeconds * sampleRate)));
+    for (std::size_t i = 0; i + 1 < numSamples; i += 2) {
+        const CSAMPLE peak = std::max(std::fabs(pBuffer[i]), std::fabs(pBuffer[i + 1]));
+        // Catch a peak at once, let go slowly so the level does not pump.
+        if (peak > m_envelope) {
+            m_envelope = peak;
+        } else {
+            m_envelope = peak + release * (m_envelope - peak);
+        }
+        if (m_envelope > kThreshold) {
+            const CSAMPLE gain = kThreshold / m_envelope;
+            pBuffer[i] *= gain;
+            pBuffer[i + 1] *= gain;
+        }
+        pBuffer[i] = std::clamp(pBuffer[i], -kCeiling, kCeiling);
+        pBuffer[i + 1] = std::clamp(pBuffer[i + 1], -kCeiling, kCeiling);
+    }
 }

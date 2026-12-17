@@ -335,6 +335,19 @@ class EngineMixer : public QObject, public AudioSource {
     TalkoverGainCalculator m_talkoverGain;
     OrientationVolumeGainCalculator m_mainGain;
     CSAMPLE_GAIN m_mainGainOld;
+
+    // Donkinnn DJ: peak limiter on the main mix, like the one in club mixers
+    // and other DJ software. Two loud, mastered tracks playing together
+    // easily go over full scale; without this the sound card clips them
+    // hard and the blend crunches. Below the threshold nothing is changed.
+    class MainLimiter {
+      public:
+        void process(CSAMPLE* pBuffer, std::size_t numSamples, double sampleRate);
+
+      private:
+        CSAMPLE m_envelope = 0;
+    };
+    MainLimiter m_mainLimiter;
     CSAMPLE_GAIN m_boothGainOld;
     CSAMPLE_GAIN m_headphoneMainGainOld;
     CSAMPLE_GAIN m_headphoneGainOld;

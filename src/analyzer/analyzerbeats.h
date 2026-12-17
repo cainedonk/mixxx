@@ -33,6 +33,8 @@ class AnalyzerBeats : public Analyzer {
     static mixxx::BeatsPointer foldIntoBpmRange(
             mixxx::BeatsPointer pBeats, double durationSeconds);
     mixxx::BeatsPointer fixOffbeatPhase(mixxx::BeatsPointer pBeats) const;
+    mixxx::BeatsPointer lockGridToKicks(mixxx::BeatsPointer pBeats) const;
+    double findMusicStart() const;
     void resetKickDetector();
     void processKickBand(const CSAMPLE* pStereo, SINT numFrames);
 
@@ -74,4 +76,16 @@ class AnalyzerBeats : public Analyzer {
     std::vector<float> m_kickEnvelope;
     // Energy envelope of the whole signal, used to find where the music starts.
     std::vector<float> m_fullEnvelope;
+    // Fine-resolution envelopes used to put the grid exactly on the attack
+    // of the kick: a high band (the click of the kick) and a low band (its
+    // body).
+    static constexpr SINT kAttackHopFrames = 64;
+    Biquad m_attackHighPass;
+    Biquad m_bodyHighPass;
+    Biquad m_bodyLowPass;
+    double m_attackEnergy = 0;
+    double m_bodyEnergy = 0;
+    SINT m_attackFrames = 0;
+    std::vector<float> m_attackEnvelope;
+    std::vector<float> m_bodyEnvelope;
 };

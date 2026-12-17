@@ -288,6 +288,15 @@ void AnalyzerBeats::storeResults(TrackPointer pTrack) {
 
     pBeats = foldIntoBpmRange(pBeats, pTrack->getDuration());
     pBeats = fixOffbeatPhase(pBeats);
+    pBeats = lockGridToKicks(pBeats);
+    if (pBeats) {
+        qInfo() << "AnalyzerBeats: final grid for" << pTrack->getTitle()
+                << "bpm" << pBeats->getBpmInRange(mixxx::audio::kStartFramePos,
+                                    mixxx::audio::FramePos{pTrack->getDuration() *
+                                            pBeats->getSampleRate()})
+                                    .value()
+                << "bar 1 at frame" << (*pBeats->cfirstmarker()).value();
+    }
     pTrack->trySetBeats(pBeats);
 }
 
@@ -326,6 +335,21 @@ void AnalyzerBeats::resetKickDetector() {
     m_kickFrames = 0;
     m_kickEnvelope.clear();
     m_fullEnvelope.clear();
+
+    m_attackHighPass = Biquad{};
+    m_bodyHighPass = Biquad{};
+    m_bodyLowPass = Biquad{};
+    designBiquad(&m_attackHighPass.b0, &m_attackHighPass.b1, &m_attackHighPass.b2,
+            &m_attackHighPass.a1, &m_attackHighPass.a2, true, 1000.0, sampleRate);
+    designBiquad(&m_bodyHighPass.b0, &m_bodyHighPass.b1, &m_bodyHighPass.b2,
+            &m_bodyHighPass.a1, &m_bodyHighPass.a2, true, 40.0, sampleRate);
+    designBiquad(&m_bodyLowPass.b0, &m_bodyLowPass.b1, &m_bodyLowPass.b2,
+            &m_bodyLowPass.a1, &m_bodyLowPass.a2, false, 150.0, sampleRate);
+    m_attackEnergy = 0;
+    m_bodyEnergy = 0;
+    m_attackFrames = 0;
+    m_attackEnvelope.clear();
+    m_bodyEnvelope.clear();
 }
 
 void AnalyzerBeats::processKickBand(const CSAMPLE* pStereo, SINT numFrames) {
@@ -334,6 +358,17 @@ void AnalyzerBeats::processKickBand(const CSAMPLE* pStereo, SINT numFrames) {
         const double band = m_kickLowPass.process(m_kickHighPass.process(mono));
         m_kickEnergy += band * band;
         m_fullEnergy += mono * mono;
+        const double attack = m_attackHighPass.process(mono);
+        const double body = m_bodyLowPass.process(m_bodyHighPass.process(mono));
+        m_attackEnergy += attack * attack;
+        m_bodyEnergy += body * body;
+        if (++m_attackFrames == kAttackHopFrames) {
+            m_attackEnvelope.push_back(static_cast<float>(m_attackEnergy / kAttackHopFrames));
+            m_bodyEnvelope.push_back(static_cast<float>(m_bodyEnergy / kAttackHopFrames));
+            m_attackEnergy = 0;
+            m_bodyEnergy = 0;
+            m_attackFrames = 0;
+        }
         if (++m_kickFrames == kKickHopFrames) {
             m_kickEnvelope.push_back(static_cast<float>(
                     std::sqrt(m_kickEnergy / kKickHopFrames)));
@@ -395,39 +430,19 @@ mixxx::BeatsPointer AnalyzerBeats::fixOffbeatPhase(mixxx::BeatsPointer pBeats) c
     // halfway between two grid beats the grid is on the off-beat.
     bool shiftHalfBeat = false;
     bool decided = false;
-    double musicStartFrame = -1.0;
-    if (!m_fullEnvelope.empty()) {
-        const float peak = *std::max_element(m_fullEnvelope.begin(), m_fullEnvelope.end());
-        if (peak > 0.f) {
-            // The first moment the track is clearly not silent any more
-            // (a quiet intro counts), held for a few hops so a click does
-            // not count.
-            const float threshold = 0.03f * peak;
-            auto firstSound = m_fullEnvelope.end();
-            for (auto it = m_fullEnvelope.begin(); it + 4 < m_fullEnvelope.end(); ++it) {
-                if (std::all_of(it, it + 4, [threshold](float v) { return v > threshold; })) {
-                    firstSound = it;
-                    break;
-                }
-            }
-            if (firstSound != m_fullEnvelope.end()) {
-                const double startFrame =
-                        static_cast<double>(firstSound - m_fullEnvelope.begin()) *
-                        kKickHopFrames;
-                musicStartFrame = startFrame;
-                const double firstBeat = pBeats->firstBeat().value();
-                double phase = std::fmod(startFrame - firstBeat, beatLength) / beatLength;
-                if (phase < 0) {
-                    phase += 1.0;
-                }
-                qInfo() << "AnalyzerBeats: music starts at beat phase" << phase;
-                if (phase > 0.3 && phase < 0.7) {
-                    shiftHalfBeat = true;
-                    decided = true;
-                } else if (phase < 0.15 || phase > 0.85) {
-                    decided = true;
-                }
-            }
+    const double musicStartFrame = findMusicStart();
+    if (musicStartFrame >= 0) {
+        const double firstBeat = pBeats->firstBeat().value();
+        double phase = std::fmod(musicStartFrame - firstBeat, beatLength) / beatLength;
+        if (phase < 0) {
+            phase += 1.0;
+        }
+        qInfo() << "AnalyzerBeats: music starts at beat phase" << phase;
+        if (phase > 0.3 && phase < 0.7) {
+            shiftHalfBeat = true;
+            decided = true;
+        } else if (phase < 0.15 || phase > 0.85) {
+            decided = true;
         }
     }
 
@@ -450,17 +465,14 @@ mixxx::BeatsPointer AnalyzerBeats::fixOffbeatPhase(mixxx::BeatsPointer pBeats) c
     }
 
     // Number the bars from where the music starts: put the grid's first
-    // marker (bar 1) on the beat nearest to the start of the music. When
-    // the grid had to be moved by half a beat because of where the music
-    // starts, put bar 1 exactly on the first sound.
+    // marker (bar 1) on the beat nearest to the start of the music.
     if (musicStartFrame >= 0 && pBeats->hasConstantTempo()) {
         const double firstBeat = pBeats->firstBeat().value();
         const double beatsFromFirst = std::round((musicStartFrame - firstBeat) / beatLength);
         double anchor = firstBeat + beatsFromFirst * beatLength;
-        if (shiftHalfBeat && decided) {
-            anchor = musicStartFrame;
+        if (anchor < 0) {
+            anchor += beatLength;
         }
-        anchor = std::max(anchor, 0.0);
         const mixxx::Bpm bpm = pBeats->getBpmInRange(mixxx::audio::kStartFramePos, endFrame);
         if (bpm.isValid()) {
             auto pAnchored = mixxx::Beats::fromConstTempo(pBeats->getSampleRate(),
@@ -473,6 +485,148 @@ mixxx::BeatsPointer AnalyzerBeats::fixOffbeatPhase(mixxx::BeatsPointer pBeats) c
         }
     }
     return pBeats;
+}
+
+// The first moment the track is clearly not silent any more (a quiet intro
+// counts), held for a few hops so a click does not count. Returns -1 if the
+// track is silent.
+double AnalyzerBeats::findMusicStart() const {
+    if (m_fullEnvelope.empty()) {
+        return -1.0;
+    }
+    const float peak = *std::max_element(m_fullEnvelope.begin(), m_fullEnvelope.end());
+    if (peak <= 0.f) {
+        return -1.0;
+    }
+    const float threshold = 0.03f * peak;
+    for (auto it = m_fullEnvelope.begin(); it + 4 < m_fullEnvelope.end(); ++it) {
+        if (std::all_of(it, it + 4, [threshold](float v) { return v > threshold; })) {
+            return static_cast<double>(it - m_fullEnvelope.begin()) * kKickHopFrames;
+        }
+    }
+    return -1.0;
+}
+
+// Put the grid exactly on the attack of the kicks.
+//
+// The beat tracker only gets the beat positions to within a few hundredths
+// of a second, and how early or late it is differs from track to track. Two
+// tracks whose grids are off by different amounts flam when SYNC lines the
+// grids up, even though the BPM is identical. Other DJ software puts the
+// grid on the start of the kick, so do the same here: over the whole track,
+// add up how sharply the sound gets louder at every position near the grid
+// beats, separately for the click of the kick (high band) and its body (low
+// band), and move the grid to where both rise together most often. Only
+// positions within 0.3 of a beat are considered, so the off-beat bass of
+// hardbass and bounce (half a beat away) is never picked, and hi-hats in
+// between lose because they have no low end.
+mixxx::BeatsPointer AnalyzerBeats::lockGridToKicks(mixxx::BeatsPointer pBeats) const {
+    if (!pBeats || !pBeats->hasConstantTempo() || m_attackEnvelope.size() < 1000) {
+        return pBeats;
+    }
+    const auto envSize = static_cast<SINT>(m_attackEnvelope.size());
+    const auto endFrame = mixxx::audio::FramePos(static_cast<double>(envSize) * kAttackHopFrames);
+    const mixxx::Bpm bpm = pBeats->getBpmInRange(mixxx::audio::kStartFramePos, endFrame);
+    if (!bpm.isValid()) {
+        return pBeats;
+    }
+    const double beatLength = 60.0 * pBeats->getSampleRate().value() / bpm.value();
+    const double firstBeat = pBeats->firstBeat().value();
+    const SINT halfWindow = static_cast<SINT>(0.3 * beatLength / kAttackHopFrames);
+    if (halfWindow < 2) {
+        return pBeats;
+    }
+
+    auto risePerHop = [envSize](const std::vector<float>& env) {
+        std::vector<float> rise(envSize, 0.f);
+        for (SINT i = 1; i < envSize; ++i) {
+            const double r = std::log(env[i] + 1e-9) - std::log(env[i - 1] + 1e-9);
+            rise[i] = r > 0 ? static_cast<float>(r) : 0.f;
+        }
+        return rise;
+    };
+    const std::vector<float> attackRise = risePerHop(m_attackEnvelope);
+    const std::vector<float> bodyRise = risePerHop(m_bodyEnvelope);
+
+    std::vector<double> attackSum(2 * halfWindow + 1, 0.0);
+    std::vector<double> bodySum(2 * halfWindow + 1, 0.0);
+    for (double beat = firstBeat; beat / kAttackHopFrames + halfWindow + 1 < envSize;
+            beat += beatLength) {
+        const auto center = static_cast<SINT>(std::lround(beat / kAttackHopFrames));
+        if (center - halfWindow < 1) {
+            continue;
+        }
+        for (SINT j = -halfWindow; j <= halfWindow; ++j) {
+            attackSum[j + halfWindow] += attackRise[center + j];
+            bodySum[j + halfWindow] += bodyRise[center + j];
+        }
+    }
+    // Smooth over a few hops: the click and the body of a kick do not rise in
+    // exactly the same hop, and a single sharp hop must not outweigh a
+    // broad, weaker bump elsewhere.
+    auto smooth = [](const std::vector<double>& in) {
+        constexpr double kKernel[] = {1, 2, 3, 2, 1};
+        const auto size = static_cast<SINT>(in.size());
+        std::vector<double> out(in.size(), 0.0);
+        for (SINT i = 0; i < size; ++i) {
+            for (SINT k = -2; k <= 2; ++k) {
+                if (i + k >= 0 && i + k < size) {
+                    out[i] += kKernel[k + 2] * in[i + k];
+                }
+            }
+        }
+        return out;
+    };
+    attackSum = smooth(attackSum);
+    bodySum = smooth(bodySum);
+    const double attackMax = *std::max_element(attackSum.begin(), attackSum.end());
+    const double bodyMax = *std::max_element(bodySum.begin(), bodySum.end());
+    if (attackMax <= 0 || bodyMax <= 0) {
+        return pBeats;
+    }
+    std::vector<double> score(attackSum.size());
+    double mean = 0;
+    for (size_t i = 0; i < score.size(); ++i) {
+        score[i] = attackSum[i] / attackMax + bodySum[i] / bodyMax;
+        mean += score[i];
+    }
+    mean /= static_cast<double>(score.size());
+    const auto best = static_cast<SINT>(
+            std::max_element(score.begin(), score.end()) - score.begin());
+    // Only move the grid when there is a clear common attack point.
+    if (score[best] < 1.5 * mean) {
+        qInfo() << "AnalyzerBeats: no clear kick attack, grid left as detected";
+        return pBeats;
+    }
+    double fraction = 0;
+    if (best > 0 && best + 1 < static_cast<SINT>(score.size())) {
+        const double a = score[best - 1];
+        const double b = score[best];
+        const double c = score[best + 1];
+        const double denominator = a - 2 * b + c;
+        if (denominator < 0) {
+            fraction = 0.5 * (a - c) / denominator;
+        }
+    }
+    const double offsetFrames =
+            (static_cast<double>(best - halfWindow) + fraction) * kAttackHopFrames;
+    double anchor = firstBeat + offsetFrames;
+    // Keep bar 1 on the beat nearest to where the music starts, like a track
+    // laid out from bar 1 in a DAW.
+    const double musicStart = findMusicStart();
+    if (musicStart >= 0) {
+        anchor += std::round((musicStart - anchor) / beatLength) * beatLength;
+    }
+    while (anchor < 0) {
+        anchor += beatLength;
+    }
+    qInfo() << "AnalyzerBeats: grid moved onto the kick attack by"
+            << offsetFrames / pBeats->getSampleRate().value() * 1000.0 << "ms";
+    auto pLocked = mixxx::Beats::fromConstTempo(pBeats->getSampleRate(),
+            mixxx::audio::FramePos(anchor),
+            bpm,
+            pBeats->getSubVersion());
+    return pLocked ? pLocked : pBeats;
 }
 
 // Keep detected tempos inside a fixed range so fast tracks (hardbass,
@@ -519,7 +673,7 @@ QHash<QString, QString> AnalyzerBeats::getExtraVersionInfo(
     QHash<QString, QString> extraVersionInfo;
     extraVersionInfo["vamp_plugin_id"] = pluginId;
     // Donkinnn DJ grid version: 3 = BPM range 110-220, off-beat fix, beat 1 at the start of the music.
-    extraVersionInfo["donkinnn_grid"] = "4";
+    extraVersionInfo["donkinnn_grid"] = "5";
     if (bPreferencesFastAnalysis) {
         extraVersionInfo["fast_analysis"] = "1";
     }
