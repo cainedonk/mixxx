@@ -250,6 +250,9 @@ class EngineMixer : public QObject, public AudioSource {
     // ControlObjects for switching off unnecessary processing
     // These are protected so tests can set them
     std::unique_ptr<ControlObject> m_pMainEnabled;
+    // Off only in the signal path tests, which compare the raw mix with
+    // reference values above full scale.
+    bool m_mainLimiterEnabled = true;
     std::unique_ptr<ControlObject> m_pHeadphoneEnabled;
     std::unique_ptr<ControlObject> m_pBoothEnabled;
 

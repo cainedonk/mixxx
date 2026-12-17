@@ -601,7 +601,9 @@ void EngineMixer::process(const std::size_t bufferSize) {
             CSAMPLE_GAIN mainGain = static_cast<CSAMPLE_GAIN>(m_pMainGain->get());
             SampleUtil::applyRampingGain(m_main.data(), m_mainGainOld, mainGain, bufferSize);
             m_mainGainOld = mainGain;
-            m_mainLimiter.process(m_main.data(), bufferSize, m_sampleRate.toDouble());
+            if (m_mainLimiterEnabled) {
+                m_mainLimiter.process(m_main.data(), bufferSize, m_sampleRate.toDouble());
+            }
 
             // Record/broadcast signal is the same as the main output
             if (sidechainMixRequired()) {
@@ -652,7 +654,9 @@ void EngineMixer::process(const std::size_t bufferSize) {
                     mainGain,
                     bufferSize);
             m_mainGainOld = mainGain;
-            m_mainLimiter.process(m_main.data(), bufferSize, m_sampleRate.toDouble());
+            if (m_mainLimiterEnabled) {
+                m_mainLimiter.process(m_main.data(), bufferSize, m_sampleRate.toDouble());
+            }
 
             // Record/broadcast signal is the same as the main output
             if (sidechainMixRequired()) {
@@ -701,7 +705,9 @@ void EngineMixer::process(const std::size_t bufferSize) {
                     mainGain,
                     bufferSize);
             m_mainGainOld = mainGain;
-            m_mainLimiter.process(m_main.data(), bufferSize, m_sampleRate.toDouble());
+            if (m_mainLimiterEnabled) {
+                m_mainLimiter.process(m_main.data(), bufferSize, m_sampleRate.toDouble());
+            }
             if (sidechainMixRequired()) {
                 m_sidechainMix.copy(m_main, bufferSize);
 

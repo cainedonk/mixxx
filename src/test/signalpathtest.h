@@ -64,6 +64,7 @@ class TestEngineMixer : public EngineMixer {
         m_pMainEnabled->forceSet(1);
         m_pHeadphoneEnabled->forceSet(1);
         m_pBoothEnabled->forceSet(1);
+        m_mainLimiterEnabled = false;
     }
 };
 
