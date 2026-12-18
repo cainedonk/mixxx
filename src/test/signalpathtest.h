@@ -81,6 +81,8 @@ class BaseSignalPathTest : public MixxxTest, SoundSourceProviderRegistration {
         m_pNumPreviewDecks = std::make_unique<ControlObject>(ConfigKey(
                 QStringLiteral("[App]"), QStringLiteral("num_preview_decks")));
 
+        // The tests cover upstream Mixxx's beat-snapped cues.
+        config()->set(ConfigKey("[Controls]", "CuesSnapToBeat"), ConfigValue(1));
         m_pEffectsManager = std::make_unique<EffectsManager>(config(), m_pChannelHandleFactory);
         m_pEngineMixer = std::make_unique<TestEngineMixer>(m_pConfig,
                 m_sMainGroup,

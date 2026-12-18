@@ -14,6 +14,16 @@
 
 namespace {
 
+// Donkinnn DJ: set to 1 to snap the main cue and the intro and outro
+// markers to the beat grid like upstream Mixxx does. Off by default so a
+// track can be cued on its first sound even when that is not on a beat.
+bool cuesSnapToBeat(const UserSettingsPointer& pConfig) {
+    return pConfig->getValue(
+            ConfigKey(QStringLiteral("[Controls]"), QStringLiteral("CuesSnapToBeat")),
+            false);
+}
+
+
 /// This is the position of a fresh loaded tack without any seek
 constexpr int kNoHotCueNumber = 0;
 
@@ -1347,7 +1357,7 @@ void CueControl::cueSet(double value) {
     }
 
     auto lock = lockMutex(&m_trackMutex);
-    const mixxx::audio::FramePos position = getQuantizedCurrentPosition();
+    const mixxx::audio::FramePos position = getCueCurrentPosition();
     TrackPointer pLoadedTrack = m_pLoadedTrack;
     lock.unlock();
 
@@ -1658,7 +1668,7 @@ void CueControl::introStartSet(double value) {
 
     auto lock = lockMutex(&m_trackMutex);
 
-    const mixxx::audio::FramePos position = getQuantizedCurrentPosition();
+    const mixxx::audio::FramePos position = getCueCurrentPosition();
     if (!position.isValid()) {
         return;
     }
@@ -1758,7 +1768,7 @@ void CueControl::introEndSet(double value) {
 
     auto lock = lockMutex(&m_trackMutex);
 
-    const mixxx::audio::FramePos position = getQuantizedCurrentPosition();
+    const mixxx::audio::FramePos position = getCueCurrentPosition();
     if (!position.isValid()) {
         return;
     }
@@ -1861,7 +1871,7 @@ void CueControl::outroStartSet(double value) {
 
     auto lock = lockMutex(&m_trackMutex);
 
-    const mixxx::audio::FramePos position = getQuantizedCurrentPosition();
+    const mixxx::audio::FramePos position = getCueCurrentPosition();
     if (!position.isValid()) {
         return;
     }
@@ -1964,7 +1974,7 @@ void CueControl::outroEndSet(double value) {
 
     auto lock = lockMutex(&m_trackMutex);
 
-    const mixxx::audio::FramePos position = getQuantizedCurrentPosition();
+    const mixxx::audio::FramePos position = getCueCurrentPosition();
     if (!position.isValid()) {
         return;
     }
@@ -2273,6 +2283,15 @@ CueControl::TrackAt CueControl::getTrackAt() const {
     return TrackAt::ElseWhere;
 }
 
+// Donkinnn DJ: where CUE and the intro and outro buttons set their marker:
+// exactly where the track is, unless cues are set to snap to the beat.
+mixxx::audio::FramePos CueControl::getCueCurrentPosition() {
+    if (cuesSnapToBeat(getConfig())) {
+        return getQuantizedCurrentPosition();
+    }
+    return frameInfo().currentPosition;
+}
+
 mixxx::audio::FramePos CueControl::getQuantizedCurrentPosition() {
     FrameInfo info = frameInfo();
 
@@ -2314,15 +2333,19 @@ mixxx::audio::FramePos CueControl::quantizeCuePoint(mixxx::audio::FramePos posit
         return mixxx::audio::kInvalidFramePos;
     }
 
-    // Don't quantize when quantization is disabled.
-    if (!m_pQuantizeEnabled->toBool()) {
-        return position;
-    }
-
     if (position > trackEndPosition) {
         // This can happen if the track length has changed or the cue was set in the
         // the padded silence after the track.
         position = trackEndPosition;
+    }
+
+    // Donkinnn DJ: the main cue and the intro and outro markers stay exactly
+    // where they are, so a track can be cued on the first sound even when
+    // that is not on a beat. The beat grid still keeps SYNC in time.
+    // Hot cues are still snapped to the beat (see getQuantizedCurrentPosition).
+    if (!cuesSnapToBeat(getConfig()) ||
+            !m_pQuantizeEnabled->toBool()) {
+        return position;
     }
 
     const mixxx::BeatsPointer pBeats = m_pLoadedTrack->getBeats();
